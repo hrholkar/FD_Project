@@ -50,6 +50,7 @@
 
       <!-- Signup Form -->
       <form action="/signup" method="post" id="signupForm">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
         <div class="form-group">
           <label class="form-label" for="username">
             <i class="fas fa-at" style="color: var(--ls-purple); margin-right: 4px;"></i> Choose Username

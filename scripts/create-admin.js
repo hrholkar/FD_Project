@@ -20,7 +20,7 @@ const readline = require("readline");
 const mongoose = require("mongoose");
 const User = require("../models/profile.js");
 
-const dburl = process.env.ATLAS_URL || process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/learnsmart";
+const dburl = (process.env.MONGODB_URI || process.env.ATLAS_URL || "mongodb://127.0.0.1:27017/learnsmart").trim();
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -128,7 +128,9 @@ async function run() {
 
   try {
     console.log("\nConnecting to database...");
-    await mongoose.connect(dburl);
+    await mongoose.connect(dburl, {
+      serverSelectionTimeoutMS: 8000,
+    });
     console.log("Database connection established.");
 
     const existingUser = await User.findOne({ username });

@@ -1076,11 +1076,68 @@ table tbody tr:hover, .ls-table tbody tr:hover {
   .ls-hero-banner {
     flex-direction: column;
     align-items: flex-start;
-    padding: 1.5rem;
+    padding: 1.25rem;
+    max-width: 100%;
+    overflow: hidden;
   }
 
   .ls-browser-bar {
+    padding: 0.65rem 0.9rem;
+    gap: 0.5rem;
+  }
+
+  .ls-public-navbar {
     padding: 0.75rem 1rem;
+  }
+
+  .ls-public-nav-container {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .ls-public-nav-links {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+}
+
+/* Prevent horizontal overflow from flex/grid children & wide tables across laptop/tablet/mobile */
+.ls-main-area > main,
+.ls-card,
+.ls-metric-card,
+.ls-hero-banner,
+.ls-hero-banner-content {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.ls-main-area {
+  overflow-x: clip;
+}
+
+@media (max-width: 768px) {
+  .ls-browser-dots,
+  .ls-search-bar,
+  .ls-user-info-text {
+    display: none !important;
+  }
+
+  .ls-browser-left {
+    flex: 0 0 auto;
+  }
+
+  .ls-browser-right {
+    gap: 0.5rem;
+  }
+
+  .ls-user-profile-badge {
+    padding: 4px;
+  }
+
+  .ls-metric-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 

@@ -138,7 +138,8 @@
       </div>
 
       <!-- Add Task Form -->
-      <form action="/todo/add" method="GET" style="display: flex; gap: 10px; margin-bottom: 2rem;">
+      <form action="/todo/add" method="POST" style="display: flex; gap: 10px; margin-bottom: 2rem;">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
         <input 
           type="text" 
           name="task" 
@@ -181,9 +182,12 @@
               <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
                 <!-- Tactile Checkmark Button -->
                 <% if (!todo.completed) { %>
-                  <a href="/todo/complete?index=<%= index %>" class="btn btn-outline btn-sm" style="padding: 4px 8px;" title="Mark Complete">
-                    <i class="fas fa-square" style="color: var(--ls-muted);"></i>
-                  </a>
+                  <form action="/todo/complete/<%= index %>" method="POST" style="display: inline; margin: 0;">
+                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                    <button type="submit" class="btn btn-outline btn-sm" style="padding: 4px 8px;" title="Mark Complete">
+                      <i class="fas fa-square" style="color: var(--ls-muted);"></i>
+                    </button>
+                  </form>
                 <% } else { %>
                   <span class="badge badge-green" style="padding: 4px 8px;">
                     <i class="fas fa-check"></i>
@@ -205,9 +209,12 @@
                   Oct <%= 26 + (index % 5) %>
                 </span>
 
-                <a href="/todo/delete?index=<%= index %>" class="btn btn-outline btn-sm" style="color: var(--ls-coral) !important; padding: 4px 8px;" title="Delete Task" onclick="return confirm('Delete this task?');">
-                  <i class="fas fa-trash-can"></i>
-                </a>
+                <form action="/todo/delete/<%= index %>" method="POST" style="display: inline; margin: 0;" onsubmit="return confirm('Delete this task?');">
+                  <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                  <button type="submit" class="btn btn-outline btn-sm" style="color: var(--ls-coral) !important; padding: 4px 8px;" title="Delete Task">
+                    <i class="fas fa-trash-can"></i>
+                  </button>
+                </form>
               </div>
             </div>
           <% }); %>

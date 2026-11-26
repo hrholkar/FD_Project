@@ -7,9 +7,11 @@
 
     <style>
         .admin-content-wrap {
+            width: 100%;
             max-width: 1400px;
             margin: 0 auto;
             padding: 1.75rem 2rem 3.5rem 2rem;
+            box-sizing: border-box;
         }
 
         @media (max-width: 850px) {
@@ -24,6 +26,10 @@
             grid-template-columns: 1.25fr 1fr;
             gap: 1.5rem;
             margin-bottom: 2rem;
+        }
+
+        .admin-charts-2col > * {
+            min-width: 0;
         }
 
         @media (max-width: 1050px) {
@@ -83,6 +89,17 @@
                 </div>
             </div>
         </header>
+
+        <!-- Error Banner for Failed Analytics API Requests -->
+        <div id="analyticsErrorBanner" role="alert" style="display: none; background: #FFF0EE; border: 2px solid var(--ls-coral); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 1.5rem; color: var(--ls-black); font-weight: 700; align-items: center; justify-content: space-between; gap: 12px;">
+            <div>
+                <i class="fas fa-triangle-exclamation" style="color: var(--ls-coral); margin-right: 8px;"></i>
+                <span id="analyticsErrorText">Failed to load live platform analytics.</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="fetchAdminAnalytics()">
+                <i class="fas fa-rotate-right"></i> Retry
+            </button>
+        </div>
 
         <!-- 4 Database-Driven KPI Metric Cards -->
         <section class="ls-metric-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom: 2rem;">
@@ -275,17 +292,37 @@
             fetchAdminAnalytics();
         }
 
+        function showAnalyticsError(message) {
+            const banner = document.getElementById('analyticsErrorBanner');
+            const text = document.getElementById('analyticsErrorText');
+            if (banner && text) {
+                text.textContent = message || 'Failed to load live platform analytics. Please try refreshing.';
+                banner.style.display = 'flex';
+            }
+        }
+
+        function clearAnalyticsError() {
+            const banner = document.getElementById('analyticsErrorBanner');
+            if (banner) banner.style.display = 'none';
+        }
+
         async function fetchAdminAnalytics() {
             try {
                 const res = await fetch('/admin/api/analytics?dateRange=' + encodeURIComponent(activeDateRange));
+                if (!res.ok) {
+                    throw new Error(`Analytics API returned HTTP ${res.status}`);
+                }
                 const data = await res.json();
                 if (data && data.success) {
+                    clearAnalyticsError();
                     renderDashboardMetrics(data);
                 } else {
                     console.error('Analytics request unsuccessful:', data);
+                    showAnalyticsError((data && data.error) || 'Failed to load platform analytics metrics.');
                 }
             } catch (err) {
                 console.error('Error fetching admin analytics:', err);
+                showAnalyticsError('Unable to load live platform analytics from the server. Metrics may be unavailable.');
             }
             fetchStudentsComparison();
         }
@@ -435,13 +472,26 @@
         async function fetchStudentsComparison() {
             try {
                 const res = await fetch('/admin/api/students');
+                if (!res.ok) {
+                    throw new Error(`Student directory API returned HTTP ${res.status}`);
+                }
                 const data = await res.json();
                 studentsListCache = Array.isArray(data) ? data : [];
                 populateEducationLevels(studentsListCache);
                 renderStudentsTable(studentsListCache);
             } catch (err) {
                 console.error('Error fetching students:', err);
-                renderStudentsTable([]);
+                const tbody = document.getElementById('studentCompBody');
+                if (tbody) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: var(--ls-coral); padding: 2.5rem 1rem; font-weight: 700;">
+                                <i class="fas fa-triangle-exclamation" style="margin-right: 6px;"></i>
+                                Failed to load student directory from database. Please refresh or try again.
+                            </td>
+                        </tr>
+                    `;
+                }
             }
         }
 

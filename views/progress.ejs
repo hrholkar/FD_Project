@@ -390,9 +390,14 @@
                             %>
                             <% reversedQuizzes.forEach((quiz, idx) => { 
                                 const originalIdx = performanceHistory.length - 1 - idx;
-                                const isHigh = quiz.percentage >= 80;
-                                const isMid = quiz.percentage >= 65 && quiz.percentage < 80;
-                                const badgeClass = isHigh ? 'badge-green' : (isMid ? 'badge-purple' : 'badge-danger');
+                                const hasPct = typeof quiz.percentage === 'number' && !isNaN(quiz.percentage);
+                                const isHigh = hasPct && quiz.percentage >= 80;
+                                const isMid = hasPct && quiz.percentage >= 65 && quiz.percentage < 80;
+                                const badgeClass = !hasPct ? 'badge-outline' : (isHigh ? 'badge-green' : (isMid ? 'badge-purple' : 'badge-danger'));
+                                const parsedDate = quiz.date ? new Date(quiz.date) : null;
+                                const dateLabel = (parsedDate && !isNaN(parsedDate.getTime()))
+                                    ? parsedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                                    : 'N/A';
                             %>
                                 <tr class="history-row" data-topic="<%= (quiz.topic || '').toLowerCase() %>">
                                     <td style="font-weight: 800; color: var(--ls-muted);"><%= quiz.attemptNumber %></td>
@@ -400,13 +405,13 @@
                                         <%= quiz.topic %>
                                     </td>
                                     <td style="color: var(--ls-muted); font-size: 0.85rem; font-weight: 600;">
-                                        <%= new Date(quiz.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %>
+                                        <%= dateLabel %>
                                     </td>
                                     <td style="font-weight: 700;">
-                                        <%= quiz.score %> / <%= quiz.totalQuestions %>
+                                        <%= quiz.totalQuestions > 0 ? (quiz.score + ' / ' + quiz.totalQuestions) : (quiz.score + ' (legacy)') %>
                                     </td>
                                     <td>
-                                        <span class="badge <%= badgeClass %>"><%= quiz.percentage %>%</span>
+                                        <span class="badge <%= badgeClass %>"><%= hasPct ? (quiz.percentage + '%') : 'N/A' %></span>
                                     </td>
                                     <td style="text-align: right;">
                                         <div style="display: inline-flex; gap: 8px; align-items: center;">
@@ -414,6 +419,7 @@
                                                 <i class="fas fa-eye"></i> Review
                                             </a>
                                             <form action="/generate-resource" method="POST" style="margin: 0; display: inline;">
+                                                <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                                                 <input type="hidden" name="topic" value="<%= quiz.topic %>">
                                                 <input type="hidden" name="quizResults" value='<%= JSON.stringify(quiz.results || []) %>'>
                                                 <button type="submit" class="btn btn-outline btn-sm">
@@ -471,7 +477,8 @@
         }
 
         function getChartDataset(topic) {
-            const history = (analyticsData && analyticsData.performanceOverTime) ? analyticsData.performanceOverTime : [];
+            const history = ((analyticsData && analyticsData.performanceOverTime) ? analyticsData.performanceOverTime : [])
+                .filter(q => typeof q.percentage === 'number' && !isNaN(q.percentage));
 
             if (topic === 'all') {
                 if (history.length > 0) {

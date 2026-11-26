@@ -2,6 +2,23 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 const API_URL = '/api/students';
 
+let cachedCsrfToken = null;
+
+async function getCsrfToken() {
+  if (cachedCsrfToken) return cachedCsrfToken;
+  try {
+    const res = await fetch('/api/csrf-token');
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.csrfToken) {
+        cachedCsrfToken = data.csrfToken;
+        return cachedCsrfToken;
+      }
+    }
+  } catch (_) {}
+  return '';
+}
+
 // Async Thunk: Fetch all students from Express/MongoDB
 export const fetchStudents = createAsyncThunk(
   'students/fetchStudents',
@@ -24,13 +41,18 @@ export const addStudent = createAsyncThunk(
   'students/addStudent',
   async (studentData, { rejectWithValue }) => {
     try {
+      const csrfToken = await getCsrfToken();
+      const headers = { 'Content-Type': 'application/json' };
+      if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
       const response = await fetch(API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(studentData),
       });
       const data = await response.json();
       if (!response.ok) {
+        if (response.status === 403) cachedCsrfToken = null;
         return rejectWithValue(data.error || 'Failed to add student');
       }
       return data.data;
@@ -45,13 +67,18 @@ export const updateStudent = createAsyncThunk(
   'students/updateStudent',
   async ({ id, studentData }, { rejectWithValue }) => {
     try {
+      const csrfToken = await getCsrfToken();
+      const headers = { 'Content-Type': 'application/json' };
+      if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
       const response = await fetch(`${API_URL}/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(studentData),
       });
       const data = await response.json();
       if (!response.ok) {
+        if (response.status === 403) cachedCsrfToken = null;
         return rejectWithValue(data.error || 'Failed to update student');
       }
       return data.data;
@@ -66,11 +93,17 @@ export const deleteStudent = createAsyncThunk(
   'students/deleteStudent',
   async (id, { rejectWithValue }) => {
     try {
+      const csrfToken = await getCsrfToken();
+      const headers = {};
+      if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
       const response = await fetch(`${API_URL}/${id}`, {
         method: 'DELETE',
+        headers,
       });
       const data = await response.json();
       if (!response.ok) {
+        if (response.status === 403) cachedCsrfToken = null;
         return rejectWithValue(data.error || 'Failed to delete student');
       }
       return id;

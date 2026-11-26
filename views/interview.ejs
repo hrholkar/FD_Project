@@ -634,6 +634,11 @@
             document.getElementById('wordCountLabel').textContent = '0 words';
         }
 
+        function getCsrfToken() {
+            const meta = document.querySelector('meta[name="csrf-token"]');
+            return meta ? meta.getAttribute('content') : '';
+        }
+
         async function handleGenerate(e) {
             e.preventDefault();
             const domainSelect = document.getElementById('domainSelect').value;
@@ -652,7 +657,10 @@
             try {
                 const res = await fetch('/api/interviews/generate', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': getCsrfToken()
+                    },
                     body: JSON.stringify(currentSessionConfig)
                 });
                 const result = await res.json();
@@ -728,7 +736,10 @@
             try {
                 const res = await fetch('/api/interviews/evaluate', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': getCsrfToken()
+                    },
                     body: JSON.stringify({
                         question: currentQ.question || currentQ,
                         domain: currentSessionConfig.domain,
@@ -780,7 +791,10 @@
             try {
                 const res = await fetch('/api/interviews', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': getCsrfToken()
+                    },
                     body: JSON.stringify(payload)
                 });
                 const result = await res.json();

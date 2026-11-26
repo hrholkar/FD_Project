@@ -5,11 +5,16 @@ const mongoose = require("mongoose");
 const User = require("../models/profile");
 const Student = require("../models/Student");
 const {
+  parseValidDate,
   computeStudentAnalytics,
   computeLearnerRecentVsEarlier,
   computeLearnerScoreDistribution,
   computeLearningRecommendations,
 } = require("../services/studentAnalytics");
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 /**
  * Middleware to restrict access strictly to authenticated administrators
@@ -43,13 +48,19 @@ router.get("/", requireAdmin, (req, res) => {
   res.redirect("/admin/dashboard");
 });
 
+// ==========================================
+// REACT STUDENT MANAGEMENT STATIC ASSETS
+// ==========================================
+const reactDistPath = path.join(__dirname, "..", "practicals", "react-student-management", "dist");
+router.use("/students/assets", express.static(path.join(reactDistPath, "assets")));
+router.use("/assets", express.static(path.join(reactDistPath, "assets")));
+
 /**
  * @route   GET /admin/students
  * @desc    Serve the React Student Management portal
  * @access  Admin only
  */
 router.get("/students*", requireAdmin, (req, res) => {
-  const reactDistPath = path.join(__dirname, "..", "practicals", "react-student-management", "dist");
   res.sendFile(path.join(reactDistPath, "index.html"));
 });
 
@@ -478,9 +489,10 @@ router.get("/api/students", requireAdmin, async (req, res) => {
     }
 
     if (q) {
+      const safeQ = escapeRegex(q);
       filter.$or = [
-        { username: { $regex: q, $options: "i" } },
-        { email: { $regex: q, $options: "i" } },
+        { username: { $regex: safeQ, $options: "i" } },
+        { email: { $regex: safeQ, $options: "i" } },
       ];
     }
 
@@ -589,9 +601,10 @@ router.get("/api/search-students", requireAdmin, async (req, res) => {
     const { q } = req.query;
     let query = { isAdmin: { $ne: true } };
     if (q) {
+      const safeQ = escapeRegex(q);
       query.$or = [
-        { username: { $regex: q, $options: "i" } },
-        { email: { $regex: q, $options: "i" } },
+        { username: { $regex: safeQ, $options: "i" } },
+        { email: { $regex: safeQ, $options: "i" } },
       ];
     }
     const students = await User.find(query, "username email educationLevel").limit(20).lean();
@@ -781,21 +794,34 @@ router.get("/learners/:userId/review/:attemptIdOrIndex", requireAdmin, async (re
     }
 
     const rawQuizzes = Array.isArray(learner.quizzes) ? learner.quizzes : [];
-    const quizzes = [...rawQuizzes].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+    const quizzes = [...rawQuizzes].sort((a, b) => {
+      const da = parseValidDate(a.date);
+      const db = parseValidDate(b.date);
+      return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+    });
 
     let attempt = null;
     let attemptNumber = 1;
 
+    // 1. Match explicit attemptId or subdocument _id first
     for (let i = 0; i < quizzes.length; i++) {
       const q = quizzes[i];
       if (
         (q.attemptId && String(q.attemptId) === String(attemptIdOrIndex)) ||
-        (q._id && String(q._id) === String(attemptIdOrIndex)) ||
-        String(i + 1) === String(attemptIdOrIndex)
+        (q._id && String(q._id) === String(attemptIdOrIndex))
       ) {
         attempt = q;
         attemptNumber = i + 1;
         break;
+      }
+    }
+
+    // 2. Fallback to 0-based chronological index (matching computeStudentAnalytics attemptId fallback)
+    if (!attempt && /^\d+$/.test(String(attemptIdOrIndex))) {
+      const idx = parseInt(String(attemptIdOrIndex), 10);
+      if (idx >= 0 && idx < quizzes.length) {
+        attempt = quizzes[idx];
+        attemptNumber = idx + 1;
       }
     }
 
@@ -809,19 +835,19 @@ router.get("/learners/:userId/review/:attemptIdOrIndex", requireAdmin, async (re
 
     const results = Array.isArray(attempt.results) ? attempt.results : [];
     const derivedCorrect = results.filter((r) => r.isCorrect).length;
-    const score = typeof attempt.score === "number" ? attempt.score : derivedCorrect;
+    const score = typeof attempt.score === "number" && !isNaN(attempt.score) ? attempt.score : derivedCorrect;
     const total =
       typeof attempt.totalQuestions === "number" && attempt.totalQuestions > 0
         ? attempt.totalQuestions
         : results.length > 0
         ? results.length
-        : 5;
+        : 0;
     const percentage =
-      typeof attempt.percentage === "number"
+      typeof attempt.percentage === "number" && !isNaN(attempt.percentage)
         ? attempt.percentage
         : total > 0
         ? Math.round((score / total) * 100)
-        : 0;
+        : null;
 
     return res.render("quiz-result.ejs", {
       topic: attempt.topic || "General Assessment",
@@ -874,7 +900,11 @@ router.get("/learners/:userId/export-csv", requireAdmin, async (req, res) => {
     }
 
     const rawQuizzes = Array.isArray(learner.quizzes) ? learner.quizzes : [];
-    const quizzes = [...rawQuizzes].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+    const quizzes = [...rawQuizzes].sort((a, b) => {
+      const da = parseValidDate(a.date);
+      const db = parseValidDate(b.date);
+      return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+    });
 
     const safeUsername = (learner.username || "student").replace(/[^a-zA-Z0-9_-]/g, "_");
     const filename = `learnsmart-learner-${safeUsername}-quizzes.csv`;
@@ -892,21 +922,22 @@ router.get("/learners/:userId/export-csv", requireAdmin, async (req, res) => {
     const rows = quizzes.map((q, idx) => {
       const results = Array.isArray(q.results) ? q.results : [];
       const derivedCorrect = results.filter((r) => r.isCorrect).length;
-      const score = typeof q.score === "number" ? q.score : derivedCorrect;
+      const score = typeof q.score === "number" && !isNaN(q.score) ? q.score : derivedCorrect;
       const total =
         typeof q.totalQuestions === "number" && q.totalQuestions > 0
           ? q.totalQuestions
           : results.length > 0
           ? results.length
-          : 5;
+          : 0;
       const percentage =
-        typeof q.percentage === "number"
+        typeof q.percentage === "number" && !isNaN(q.percentage)
           ? q.percentage
           : total > 0
           ? Math.round((score / total) * 100)
-          : 0;
+          : null;
 
-      const dateStr = q.date ? new Date(q.date).toISOString().replace("T", " ").slice(0, 19) : "N/A";
+      const validDate = parseValidDate(q.date);
+      const dateStr = validDate ? validDate.toISOString().replace("T", " ").slice(0, 19) : "N/A";
 
       return [
         idx + 1,
@@ -914,8 +945,8 @@ router.get("/learners/:userId/export-csv", requireAdmin, async (req, res) => {
         sanitizeCsvCell(q.difficulty || "general"),
         sanitizeCsvCell(dateStr),
         score,
-        total,
-        `${percentage}%`,
+        total > 0 ? total : "N/A",
+        percentage !== null ? `${percentage}%` : "N/A",
       ].join(",");
     });
 

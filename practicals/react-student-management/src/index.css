@@ -768,3 +768,11 @@ body {
 .card, .table-card, .metric-card, .btn, .modal-box, input, select, textarea {
   box-shadow: none !important;
 }
+
+/* Responsive Table Scroll Wrapper */
+.sms-table-wrapper {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}

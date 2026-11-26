@@ -117,8 +117,13 @@
                     <%= topic %>
                 </h1>
                 <div style="font-size: 0.95rem; font-weight: 700; color: #2B2B2B;">
-                    <i class="fas fa-list-check" style="color: var(--ls-purple); margin-right: 6px;"></i>
-                    <%= quiz.length %> AI-Curated Questions
+                    <% if (typeof generationSource !== 'undefined' && generationSource === 'ai') { %>
+                        <i class="fas fa-brain" style="color: var(--ls-purple); margin-right: 6px;"></i>
+                        <%= quiz.length %> Gemini AI Generated Questions
+                    <% } else { %>
+                        <i class="fas fa-book-open" style="color: var(--ls-purple); margin-right: 6px;"></i>
+                        <%= quiz.length %> Curated Curriculum Bank Questions
+                    <% } %>
                 </div>
             </div>
 
@@ -138,6 +143,7 @@
 
         <!-- Quiz Form -->
         <form action="/submit-quiz" method="POST" id="activeQuizForm">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
             <% quiz.forEach((qItem, index) => { %>
                 <div class="question-card-block" id="questionCard-<%= index %>">
                     <!-- Card Header -->

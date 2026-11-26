@@ -4,6 +4,16 @@
  */
 
 /**
+ * Safely parses a date value without throwing or fabricating "now".
+ * Returns a valid Date instance or null if missing/invalid.
+ */
+function parseValidDate(val) {
+  if (val === null || val === undefined || val === "") return null;
+  const d = val instanceof Date ? val : new Date(val);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/**
  * Computes comprehensive student analytics from a User document.
  * @param {Object} user - The mongoose User document or lean object.
  * @returns {Object} Structured analytics payload.
@@ -12,10 +22,12 @@ function computeStudentAnalytics(user) {
   if (!user) return null;
   const rawQuizzes = Array.isArray(user.quizzes) ? user.quizzes : [];
 
-  // Sort quizzes chronologically (oldest to newest) for performance progression
-  const quizzes = [...rawQuizzes].sort(
-    (a, b) => new Date(a.date || 0) - new Date(b.date || 0)
-  );
+  // Sort quizzes chronologically (oldest to newest), handling missing/invalid dates safely
+  const quizzes = [...rawQuizzes].sort((a, b) => {
+    const da = parseValidDate(a.date);
+    const db = parseValidDate(b.date);
+    return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+  });
 
   let totalQuestionsCount = 0;
   let totalCorrectCount = 0;
@@ -23,29 +35,34 @@ function computeStudentAnalytics(user) {
   const performanceOverTime = quizzes.map((q, idx) => {
     const results = Array.isArray(q.results) ? q.results : [];
     const derivedCorrect = results.filter((r) => r.isCorrect).length;
-    const score = typeof q.score === "number" ? q.score : derivedCorrect;
+    const score = typeof q.score === "number" && !isNaN(q.score) ? q.score : derivedCorrect;
     const totalQuestions =
       typeof q.totalQuestions === "number" && q.totalQuestions > 0
         ? q.totalQuestions
         : results.length > 0
         ? results.length
-        : 5;
-    const percentage =
-      typeof q.percentage === "number"
-        ? q.percentage
-        : totalQuestions > 0
-        ? Math.round((score / totalQuestions) * 100)
         : 0;
+    const hasReliableDenominator = totalQuestions > 0;
+    const percentage =
+      typeof q.percentage === "number" && !isNaN(q.percentage)
+        ? q.percentage
+        : hasReliableDenominator
+        ? Math.round((score / totalQuestions) * 100)
+        : null;
 
-    totalQuestionsCount += totalQuestions;
-    totalCorrectCount += score;
+    if (hasReliableDenominator) {
+      totalQuestionsCount += totalQuestions;
+      totalCorrectCount += score;
+    }
+
+    const validDate = parseValidDate(q.date);
 
     return {
-      attemptId: q.attemptId || String(idx),
+      attemptId: q.attemptId || (q._id ? String(q._id) : String(idx)),
       attemptNumber: idx + 1,
       topic: (q.topic || "General").trim(),
       difficulty: q.difficulty || "general",
-      date: q.date ? new Date(q.date) : new Date(),
+      date: validDate,
       score,
       totalQuestions,
       percentage,
@@ -61,11 +78,14 @@ function computeStudentAnalytics(user) {
   });
 
   const totalQuizzes = performanceOverTime.length;
+  const validScoredAttempts = performanceOverTime.filter(
+    (p) => p.percentage !== null && !isNaN(p.percentage)
+  );
   const averageScore =
-    totalQuizzes > 0
+    validScoredAttempts.length > 0
       ? Math.round(
-          performanceOverTime.reduce((acc, p) => acc + p.percentage, 0) /
-            totalQuizzes
+          validScoredAttempts.reduce((acc, p) => acc + p.percentage, 0) /
+            validScoredAttempts.length
         )
       : 0;
   const overallAccuracy =
@@ -73,21 +93,22 @@ function computeStudentAnalytics(user) {
       ? Math.round((totalCorrectCount / totalQuestionsCount) * 100)
       : 0;
   const highestScore =
-    totalQuizzes > 0
-      ? Math.max(...performanceOverTime.map((p) => p.percentage))
+    validScoredAttempts.length > 0
+      ? Math.max(...validScoredAttempts.map((p) => p.percentage))
       : 0;
   const latestQuiz =
     totalQuizzes > 0 ? performanceOverTime[totalQuizzes - 1] : null;
+  const latestValidQuiz =
+    validScoredAttempts.length > 0
+      ? validScoredAttempts[validScoredAttempts.length - 1]
+      : null;
 
-  // Real consecutive day streak calculation
+  // Real consecutive day streak calculation (strictly from valid timestamps only)
   let streak = 0;
-  if (totalQuizzes > 0) {
+  const datedAttempts = performanceOverTime.filter((p) => p.date !== null);
+  if (datedAttempts.length > 0) {
     const uniqueDays = [
-      ...new Set(
-        performanceOverTime.map((p) =>
-          new Date(p.date).toISOString().slice(0, 10)
-        )
-      ),
+      ...new Set(datedAttempts.map((p) => p.date.toISOString().slice(0, 10))),
     ]
       .sort()
       .reverse();
@@ -111,7 +132,7 @@ function computeStudentAnalytics(user) {
     }
   }
 
-  // Subject / Topic groupings
+  // Subject / Topic groupings (only verified percentage attempts contribute to averageScore)
   const subjectMap = {};
   performanceOverTime.forEach((p) => {
     const t = p.topic;
@@ -120,30 +141,36 @@ function computeStudentAnalytics(user) {
       subjectMap[key] = {
         subject: t,
         attempts: 0,
+        scoredAttempts: 0,
         totalPercentage: 0,
         highestScore: 0,
         scores: [],
         latestDate: p.date,
-        latestScore: p.percentage,
+        latestScore: p.percentage !== null ? p.percentage : 0,
       };
     }
     const entry = subjectMap[key];
     entry.attempts++;
-    entry.totalPercentage += p.percentage;
-    entry.scores.push(p.percentage);
-    if (p.percentage > entry.highestScore) entry.highestScore = p.percentage;
-    entry.latestDate = p.date;
-    entry.latestScore = p.percentage;
+    if (p.percentage !== null && !isNaN(p.percentage)) {
+      entry.scoredAttempts++;
+      entry.totalPercentage += p.percentage;
+      entry.scores.push(p.percentage);
+      if (p.percentage > entry.highestScore) entry.highestScore = p.percentage;
+      entry.latestScore = p.percentage;
+    }
+    if (p.date) entry.latestDate = p.date;
   });
 
   const subjects = Object.values(subjectMap).map((s) => {
-    const avg = Math.round(s.totalPercentage / s.attempts);
-    const isWeakTopic = s.attempts >= 2 && avg < 65;
-    const hasLimitedHistory = s.attempts < 2;
-    const isStrongTopic = s.attempts >= 2 && avg >= 80;
+    const avg =
+      s.scoredAttempts > 0 ? Math.round(s.totalPercentage / s.scoredAttempts) : 0;
+    const isWeakTopic = s.scoredAttempts >= 2 && avg < 65;
+    const hasLimitedHistory = s.scoredAttempts < 2;
+    const isStrongTopic = s.scoredAttempts >= 2 && avg >= 80;
     return {
       subject: s.subject,
       attempts: s.attempts,
+      scoredAttempts: s.scoredAttempts,
       averageScore: avg,
       highestScore: s.highestScore,
       latestScore: s.latestScore,
@@ -159,16 +186,19 @@ function computeStudentAnalytics(user) {
   // Recent activity stream combining quizzes and user notes/todos
   const activities = [];
   performanceOverTime.forEach((p) => {
+    const pctText =
+      p.percentage !== null
+        ? `Score: ${p.score}/${p.totalQuestions} (${p.percentage}%)`
+        : `Recorded score: ${p.score} (legacy)`;
+    const isPassing = p.percentage !== null ? p.percentage >= 70 : true;
     activities.push({
       type: "quiz",
       title: "Completed quiz on " + p.topic,
-      subtitle:
-        "Score: " + p.score + "/" + p.totalQuestions + " (" + p.percentage + "%)",
+      subtitle: pctText,
       date: p.date,
       icon: "fa-check",
-      iconColor: p.percentage >= 70 ? "var(--ls-green)" : "var(--ls-coral)",
-      iconBg:
-        p.percentage >= 70 ? "var(--ls-green-light)" : "var(--ls-coral-light)",
+      iconColor: isPassing ? "var(--ls-green)" : "var(--ls-coral)",
+      iconBg: isPassing ? "var(--ls-green-light)" : "var(--ls-coral-light)",
     });
   });
 
@@ -181,7 +211,7 @@ function computeStudentAnalytics(user) {
           n.content && n.content.length > 50
             ? n.content.slice(0, 50) + "..."
             : n.content || "Personal study note",
-        date: n.createdAt ? new Date(n.createdAt) : new Date(),
+        date: parseValidDate(n.createdAt),
         icon: "fa-file-lines",
         iconColor: "var(--ls-purple)",
         iconBg: "var(--ls-purple-light)",
@@ -198,7 +228,7 @@ function computeStudentAnalytics(user) {
           " task: " +
           (t.task || "Task"),
         subtitle: t.completed ? "Marked as done" : "Active to-do",
-        date: t.createdAt ? new Date(t.createdAt) : new Date(),
+        date: parseValidDate(t.createdAt),
         icon: t.completed ? "fa-circle-check" : "fa-list-check",
         iconColor: "var(--ls-orange)",
         iconBg: "var(--ls-orange-light)",
@@ -206,12 +236,16 @@ function computeStudentAnalytics(user) {
     });
   }
 
-  activities.sort((a, b) => new Date(b.date) - new Date(a.date));
+  activities.sort((a, b) => {
+    const da = a.date ? a.date.getTime() : 0;
+    const db = b.date ? b.date.getTime() : 0;
+    return db - da;
+  });
 
-  // Activity distribution for timeline
+  // Activity distribution for timeline (valid dates only)
   const activityMap = {};
-  performanceOverTime.forEach((q) => {
-    const d = new Date(q.date).toISOString().slice(0, 10);
+  datedAttempts.forEach((q) => {
+    const d = q.date.toISOString().slice(0, 10);
     activityMap[d] = (activityMap[d] || 0) + 1;
   });
 
@@ -234,7 +268,7 @@ function computeStudentAnalytics(user) {
       averageScore,
       overallAccuracy,
       highestScore,
-      latestScore: latestQuiz ? latestQuiz.percentage : 0,
+      latestScore: latestValidQuiz ? latestValidQuiz.percentage : 0,
       latestTopic: latestQuiz ? latestQuiz.topic : null,
       latestDate: latestQuiz ? latestQuiz.date : null,
       attemptedSubjectsCount: subjects.length,
@@ -253,22 +287,24 @@ function computeStudentAnalytics(user) {
 
 /**
  * Computes a recent-vs-earlier performance comparison for a student.
- * Splits attempts chronologically into earlier half and recent half when >= 4 attempts exist.
+ * Splits attempts chronologically into earlier half and recent half when >= 4 valid attempts exist.
  * @param {Array} rawQuizzes - The student's quiz attempts.
  * @returns {Object} Comparison metrics and explanation.
  */
 function computeLearnerRecentVsEarlier(rawQuizzes) {
   const quizzes = Array.isArray(rawQuizzes)
-    ? [...rawQuizzes].sort(
-        (a, b) => new Date(a.date || 0) - new Date(b.date || 0)
-      )
+    ? [...rawQuizzes].sort((a, b) => {
+        const da = parseValidDate(a.date);
+        const db = parseValidDate(b.date);
+        return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+      })
     : [];
 
   const validAttempts = quizzes
     .map((q) => {
       const results = Array.isArray(q.results) ? q.results : [];
       const correct =
-        typeof q.score === "number"
+        typeof q.score === "number" && !isNaN(q.score)
           ? q.score
           : results.filter((r) => r.isCorrect).length;
       const total =
@@ -276,15 +312,15 @@ function computeLearnerRecentVsEarlier(rawQuizzes) {
           ? q.totalQuestions
           : results.length > 0
           ? results.length
-          : 5;
+          : 0;
       const pct =
-        typeof q.percentage === "number"
+        typeof q.percentage === "number" && !isNaN(q.percentage)
           ? q.percentage
           : total > 0
           ? Math.round((correct / total) * 100)
           : null;
       return {
-        date: q.date ? new Date(q.date) : null,
+        date: parseValidDate(q.date),
         percentage: pct,
         topic: q.topic || "General",
       };
@@ -313,31 +349,13 @@ function computeLearnerRecentVsEarlier(rawQuizzes) {
   );
   const netDelta = recentAvg - earlierAvg;
 
-  const earlierStart = earlierSlice[0].date
-    ? earlierSlice[0].date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      })
-    : "Initial";
-  const earlierEnd = earlierSlice[earlierSlice.length - 1].date
-    ? earlierSlice[earlierSlice.length - 1].date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      })
-    : "Midpoint";
+  const formatShort = (d, fallback) =>
+    d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : fallback;
 
-  const recentStart = recentSlice[0].date
-    ? recentSlice[0].date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      })
-    : "Midpoint";
-  const recentEnd = recentSlice[recentSlice.length - 1].date
-    ? recentSlice[recentSlice.length - 1].date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      })
-    : "Latest";
+  const earlierStart = formatShort(earlierSlice[0].date, "Initial");
+  const earlierEnd = formatShort(earlierSlice[earlierSlice.length - 1].date, "Midpoint");
+  const recentStart = formatShort(recentSlice[0].date, "Midpoint");
+  const recentEnd = formatShort(recentSlice[recentSlice.length - 1].date, "Latest");
 
   return {
     hasEnoughData: true,
@@ -379,7 +397,7 @@ function computeLearnerScoreDistribution(rawQuizzes) {
   quizzes.forEach((q) => {
     const results = Array.isArray(q.results) ? q.results : [];
     const correct =
-      typeof q.score === "number"
+      typeof q.score === "number" && !isNaN(q.score)
         ? q.score
         : results.filter((r) => r.isCorrect).length;
     const total =
@@ -387,9 +405,9 @@ function computeLearnerScoreDistribution(rawQuizzes) {
         ? q.totalQuestions
         : results.length > 0
         ? results.length
-        : 5;
+        : 0;
     const pct =
-      typeof q.percentage === "number"
+      typeof q.percentage === "number" && !isNaN(q.percentage)
         ? q.percentage
         : total > 0
         ? Math.round((correct / total) * 100)
@@ -452,7 +470,7 @@ function computeLearningRecommendations(analytics) {
     });
   });
 
-  // 2. Topics with limited history (< 2 attempts)
+  // 2. Topics with limited history (< 2 scored attempts)
   (analytics.subjects || [])
     .filter((s) => s.hasLimitedHistory)
     .forEach((lt) => {
@@ -515,9 +533,9 @@ function computeLearningRecommendations(analytics) {
 }
 
 module.exports = {
+  parseValidDate,
   computeStudentAnalytics,
   computeLearnerRecentVsEarlier,
   computeLearnerScoreDistribution,
   computeLearningRecommendations,
 };
-

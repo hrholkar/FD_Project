@@ -181,10 +181,13 @@
           </div>
 
           <!-- Logout Button -->
-          <a href="/logout" class="btn btn-outline btn-sm" title="Sign out of account">
-            <i class="fas fa-arrow-right-from-bracket"></i>
-            <span style="display: inline-block;">Logout</span>
-          </a>
+          <form action="/logout" method="POST" style="display: inline; margin: 0;">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <button type="submit" class="btn btn-outline btn-sm" title="Sign out of account">
+              <i class="fas fa-arrow-right-from-bracket"></i>
+              <span style="display: inline-block;">Logout</span>
+            </button>
+          </form>
         </div>
       </header>
 
@@ -221,7 +224,10 @@
           <a href="<%= user.isAdmin ? '/admin/dashboard' : '/dashboard' %>" class="btn btn-primary btn-sm">
             <i class="fas fa-gauge-high"></i> Dashboard
           </a>
-          <a href="/logout" class="btn btn-outline btn-sm">Logout</a>
+          <form action="/logout" method="POST" style="display: inline; margin: 0;">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+          </form>
         <% } else { %>
           <a href="/login" class="btn btn-outline btn-sm">Sign in</a>
           <a href="/signup" class="btn btn-blue btn-sm">Get Started</a>

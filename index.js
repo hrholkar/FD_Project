@@ -2,7 +2,7 @@ const express = require("express");
 const app = express();
 const path = require("path");
 const mongoose = require("mongoose");
-const  topicResources = require("./topicResources");
+const topicResources = require("./topicResources");
 
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
@@ -12,11 +12,128 @@ const crypto = require("crypto");
 const MongoStore = require("connect-mongo");
 require("dotenv").config();
 
-const dburl = process.env.ATLAS_URL || process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/learnsmart";
+// Database Configuration Resolver & Loopback Detector
+function isLoopbackUri(uriString) {
+  if (!uriString || typeof uriString !== "string") return false;
+  try {
+    const atIndex = uriString.indexOf("@");
+    const protoEnd = uriString.indexOf("://");
+    if (protoEnd === -1) return false;
+
+    let hostAndRest = atIndex !== -1 ? uriString.substring(atIndex + 1) : uriString.substring(protoEnd + 3);
+    const slashIdx = hostAndRest.indexOf("/");
+    const questionIdx = hostAndRest.indexOf("?");
+    let hostPortion = hostAndRest;
+    if (slashIdx !== -1) {
+      hostPortion = hostPortion.substring(0, slashIdx);
+    } else if (questionIdx !== -1) {
+      hostPortion = hostPortion.substring(0, questionIdx);
+    }
+
+    const hosts = hostPortion.split(",").map((h) => h.trim().toLowerCase());
+    for (const h of hosts) {
+      const colonIdx = h.lastIndexOf(":");
+      const hostOnly = colonIdx !== -1 && !h.endsWith("]") ? h.substring(0, colonIdx) : h;
+      const cleanHost = hostOnly.replace(/^\[|\]$/g, "");
+
+      if (
+        cleanHost === "localhost" ||
+        cleanHost === "127.0.0.1" ||
+        cleanHost === "::1" ||
+        cleanHost === "0.0.0.0" ||
+        cleanHost === "0" ||
+        cleanHost.startsWith("127.") ||
+        cleanHost.endsWith(".localhost")
+      ) {
+        return true;
+      }
+    }
+  } catch (_) {
+    if (/(?:@|\/\/)(?:localhost|127\.\d+\.\d+\.\d+|\[?::1\]?|0\.0\.0\.0)(?::|\/|\?|,|$)/i.test(uriString)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function resolveDatabaseUri() {
+  const isProd = process.env.NODE_ENV === "production";
+  const canonical = process.env.MONGODB_URI;
+  const legacy = process.env.ATLAS_URL;
+
+  // Canonical precedence: MONGODB_URI first, then legacy ATLAS_URL
+  let candidate = (canonical || legacy || "").trim();
+
+  if (canonical && legacy && canonical.trim() !== legacy.trim()) {
+    console.warn(
+      "[Database Configuration] Both MONGODB_URI and ATLAS_URL are defined. " +
+      "Using MONGODB_URI as the canonical production database connection string."
+    );
+  }
+
+  if (isProd) {
+    if (!candidate) {
+      console.error(
+        "\n=======================================================\n" +
+        " [FATAL DATABASE CONFIGURATION ERROR]\n" +
+        " In production (NODE_ENV=production), a valid remote\n" +
+        " MongoDB connection URI must be configured via the\n" +
+        " MONGODB_URI (or ATLAS_URL) environment variable.\n" +
+        " Silent fallback to localhost is strictly disabled.\n" +
+        "=======================================================\n"
+      );
+      return { isValid: false, uri: null, error: "MISSING_PRODUCTION_URI" };
+    }
+
+    if (!/^mongodb(\+srv)?:\/\//i.test(candidate)) {
+      console.error(
+        "\n=======================================================\n" +
+        " [FATAL DATABASE CONFIGURATION ERROR]\n" +
+        " In production, the database URI must begin with\n" +
+        " 'mongodb://' or 'mongodb+srv://'.\n" +
+        "=======================================================\n"
+      );
+      return { isValid: false, uri: null, error: "INVALID_PROTOCOL" };
+    }
+
+    if (isLoopbackUri(candidate)) {
+      console.error(
+        "\n=======================================================\n" +
+        " [FATAL DATABASE CONFIGURATION ERROR]\n" +
+        " In production (NODE_ENV=production), the database URI\n" +
+        " points to a local or loopback address (localhost / 127.0.0.1).\n" +
+        " A remote MongoDB deployment (such as MongoDB Atlas)\n" +
+        " is strictly required.\n" +
+        "=======================================================\n"
+      );
+      return { isValid: false, uri: null, error: "LOOPBACK_IN_PRODUCTION" };
+    }
+
+    return { isValid: true, uri: candidate };
+  }
+
+  // Development / Test: Fall back to local MongoDB when neither is set
+  if (!candidate) {
+    candidate = "mongodb://127.0.0.1:27017/learnsmart";
+  }
+
+  return { isValid: true, uri: candidate };
+}
+
+const isProduction = process.env.NODE_ENV === "production";
+const dbConfig = resolveDatabaseUri();
+if (isProduction && !dbConfig.isValid) {
+  process.exit(1);
+}
+const dburl = dbConfig.uri || "mongodb://127.0.0.1:27017/learnsmart";
 const rawApiKey = process.env.api_Key || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GEMINI_KEY || process.env.API_KEY || "";
 const apiKey = typeof rawApiKey === "string" ? rawApiKey.trim().replace(/^["']|["']$/g, "") : "";
 
 // Middleware
+// Mount HTTP Security Headers (Helmet) at the very front of the middleware chain
+const { defaultSecurityHeaders } = require("./services/securityHeaders");
+app.use(defaultSecurityHeaders);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "/public")));
@@ -50,7 +167,6 @@ function requireAdmin(req, res, next) {
 }
 
 // Session & Environment Security Configuration
-const isProduction = process.env.NODE_ENV === "production";
 let resolvedSessionSecret = process.env.SESSION_SECRET;
 
 if (isProduction) {
@@ -66,7 +182,13 @@ if (isProduction) {
     process.exit(1);
   }
   // Enable trust proxy behind reverse proxies (Nginx / ALB / Render / Cloudflare)
-  app.set("trust proxy", 1);
+  const trustProxyVal = process.env.TRUST_PROXY;
+  if (trustProxyVal !== undefined) {
+    const parsed = parseInt(trustProxyVal, 10);
+    app.set("trust proxy", isNaN(parsed) ? trustProxyVal : parsed);
+  } else {
+    app.set("trust proxy", 1);
+  }
 } else {
   if (!resolvedSessionSecret) {
     resolvedSessionSecret = crypto.randomBytes(32).toString("hex");
@@ -120,6 +242,18 @@ app.use((req, res, next) => {
   next();
 });
 
+// Session-Bound CSRF Protection Middleware
+const { csrfProtection, rotateCsrfToken } = require("./services/csrfProtection");
+app.use(csrfProtection);
+
+// CSRF Token API Endpoint (safe, unforgeable GET for AJAX / SPA clients)
+app.get("/api/csrf-token", (req, res) => {
+  res.json({
+    success: true,
+    csrfToken: req.csrfToken ? req.csrfToken() : ((req.session && req.session.csrfToken) || ""),
+  });
+});
+
 // MongoDB Connection
 async function ensureAdminExists() {
   try {
@@ -162,54 +296,58 @@ async function ensureAdminExists() {
   }
 }
 
-async function main() {
-  try {
-    await mongoose.connect(dburl);
-    console.log("Connection Successful");
-    await ensureAdminExists();
-  } catch (err) {
-    console.error("MongoDB Connection Error:", err);
-  }
-}
-main();
+const mongooseOptions = {
+  serverSelectionTimeoutMS: 8000,
+  maxPoolSize: 20,
+  minPoolSize: 2,
+};
 
-// Google Generative AI Setup
-const { GoogleGenerativeAI } = require("@google/generative-ai");
-
-// Dynamic Gemini API key resolver (checks .env and environment on each call)
-function getActiveApiKey() {
-  try {
-    require("dotenv").config();
-  } catch (_) {}
-  const rawApiKey = process.env.api_Key || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GEMINI_KEY || process.env.API_KEY || "";
-  const key = typeof rawApiKey === "string" ? rawApiKey.trim().replace(/^["']|["']$/g, "") : "";
-  return (key && key !== "your_gemini_api_key_here") ? key : "";
-}
-
-// Generate AI Response with multi-model fallback
-async function run(promptMsg) {
-  const currentKey = getActiveApiKey();
-  if (!currentKey) {
-    return null;
-  }
-
-  const candidateModels = ["gemini-1.5-flash", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"];
-  const client = new GoogleGenerativeAI(currentKey);
-
-  for (const modelName of candidateModels) {
-    try {
-      const activeModel = client.getGenerativeModel({ model: modelName });
-      const result = await activeModel.generateContent(promptMsg);
-      const response = await result.response;
-      const text = response.text();
-      if (text && text.trim().length > 0) {
-        return text;
-      }
-    } catch (err) {
-      console.warn(`Gemini model ${modelName} error:`, err.message);
+async function connectDatabase() {
+  const config = resolveDatabaseUri();
+  if (!config.isValid) {
+    if (isProduction) {
+      console.error("[FATAL] Production database configuration is invalid. Halting startup.");
+      process.exit(1);
     }
+    return false;
   }
-  return null;
+
+  try {
+    await mongoose.connect(config.uri, mongooseOptions);
+    console.log("Database connection established successfully.");
+    await ensureAdminExists();
+    return true;
+  } catch (err) {
+    console.error("MongoDB Connection Error: Unable to establish initial database connection.");
+    if (isProduction) {
+      console.error("[FATAL] Initial production database connection failed. Server halting.");
+      process.exit(1);
+    }
+    return false;
+  }
+}
+
+// Official Google GenAI SDK Setup & Centralized Service
+const { GoogleGenAI } = require("@google/genai");
+const {
+  getActiveApiKey,
+  runGemini,
+  extractJson,
+  validateQuizQuestion,
+  SUPPORTED_MODELS,
+  QUIZ_JSON_SCHEMA,
+} = require("./services/geminiService");
+
+// Production Rate Limiting Services
+const {
+  loginLimiter,
+  signupLimiter,
+  quizLimiter,
+} = require("./services/rateLimiter");
+
+// Generate AI Response with multi-model fallback across supported Gemini models
+async function run(promptMsg, options = 15000) {
+  return runGemini(promptMsg, options);
 }
 
 // Safe JSON array extractor from LLM text responses
@@ -221,7 +359,7 @@ function extractJsonArray(rawText) {
   try {
     const direct = JSON.parse(clean);
     if (Array.isArray(direct) && direct.length > 0) return direct;
-  } catch (_) {}
+  } catch (_) { }
 
   const start = clean.indexOf("[");
   const end = clean.lastIndexOf("]");
@@ -592,7 +730,7 @@ app.get("/quiz", async (req, res) => {
   }
 });
 
-app.post("/quizmaker", async (req, res) => {
+app.post("/quizmaker", quizLimiter, async (req, res) => {
   try {
     if (!req.isAuthenticated || !req.isAuthenticated()) {
       return res.redirect("/login");
@@ -629,14 +767,15 @@ app.post("/quizmaker", async (req, res) => {
     }
 
     let quiz = null;
+    let generationSource = "fallback";
 
     // 1. Attempt AI Generation with Gemini
     try {
       const prompt = `Create a 5-question multiple choice quiz on the topic "${topic}" appropriate for ${educationLevel} (${difficulty} difficulty level).
 Requirements:
 - Format strictly as a valid JSON array only
-- Include 4 options per question
-- Specify the exact correct answer (must match one option)
+- Include exactly 4 options per question
+- Specify the exact correct answer (must match one option verbatim)
 - Provide brief explanation
 Example:
 [
@@ -649,27 +788,49 @@ Example:
 ]
 Output ONLY raw JSON array. No markdown, no conversational text.`;
 
-      const aiRaw = await run(prompt);
+      const aiRaw = await run(prompt, { schema: QUIZ_JSON_SCHEMA, timeoutMs: 60000 });
       if (aiRaw) {
-        quiz = extractJsonArray(aiRaw);
+        const candidateQuestions = extractJson(aiRaw) || extractJsonArray(aiRaw);
+        if (Array.isArray(candidateQuestions)) {
+          const validatedQuestions = [];
+          for (const cand of candidateQuestions) {
+            const validQ = validateQuizQuestion(cand);
+            if (validQ) {
+              validatedQuestions.push(validQ);
+            }
+          }
+          if (validatedQuestions.length >= 5) {
+            quiz = validatedQuestions.slice(0, 5);
+            generationSource = "ai";
+          } else {
+            console.warn(
+              `[Gemini AI] Insufficient valid questions (${validatedQuestions.length}/5) after strict validation. Falling back to curriculum bank.`
+            );
+          }
+        }
       }
     } catch (aiErr) {
       console.warn("AI generation exception:", aiErr.message);
     }
 
     // 2. Guaranteed curriculum fallback if AI is unconfigured or failed
-    if (!quiz || !Array.isArray(quiz) || quiz.length === 0) {
+    if (!quiz || !Array.isArray(quiz) || quiz.length < 5) {
       console.log(`Using curriculum fallback quiz for "${topic}"`);
       quiz = generateFallbackQuiz(topic, educationLevel, difficulty);
+      generationSource = "fallback";
     }
 
-    // Normalize question items
-    quiz = quiz.map((q, idx) => ({
-      question: (q.question || `Question ${idx + 1}`).trim(),
-      options: Array.isArray(q.options) && q.options.length > 0 ? q.options.map((o) => String(o).trim()) : ["A", "B", "C", "D"],
-      answer: String(q.answer || (q.options ? q.options[0] : "A")).trim(),
-      explanation: (q.explanation || "").trim(),
-    }));
+    // Ensure all questions conform to validated structure without unsafe defaults
+    quiz = quiz.map((q, idx) => {
+      const validated = validateQuizQuestion(q);
+      if (validated) return validated;
+      return {
+        question: String(q && q.question ? q.question : `Question ${idx + 1}`).trim(),
+        options: Array.isArray(q && q.options) ? q.options.map(String) : [],
+        answer: String((q && q.answer) || ""),
+        explanation: String((q && q.explanation) || `The correct answer is ${q && q.answer}.`).trim(),
+      };
+    });
 
     // 3. Generate secure attempt identifier and bind to authenticated user session
     const attemptId = crypto.randomBytes(16).toString("hex");
@@ -697,6 +858,7 @@ Output ONLY raw JSON array. No markdown, no conversational text.`;
       topic,
       educationLevel,
       difficulty,
+      generationSource,
       createdAt: now,
       submitted: false,
       questions: quiz.map((q, idx) => ({
@@ -720,6 +882,7 @@ Output ONLY raw JSON array. No markdown, no conversational text.`;
       educationLevel,
       difficulty,
       attemptId,
+      generationSource,
     });
   } catch (e) {
     console.error("Error in /quizmaker:", e);
@@ -731,6 +894,7 @@ Output ONLY raw JSON array. No markdown, no conversational text.`;
 });
 
 app.post("/submit-quiz", isAuthenticated, async (req, res) => {
+  let lockedActiveQuiz = null;
   try {
     const attemptId = (req.body.attemptId || "").trim();
 
@@ -773,6 +937,7 @@ app.post("/submit-quiz", isAuthenticated, async (req, res) => {
       return res.redirect("/progress");
     }
     activeQuiz.submitted = true;
+    lockedActiveQuiz = activeQuiz;
 
     // Server-side authoritative grading against stored answer keys
     let score = 0;
@@ -807,37 +972,39 @@ app.post("/submit-quiz", isAuthenticated, async (req, res) => {
 
     // Persist verified score in MongoDB
     const user = await User.findById(req.user._id);
-    if (user) {
-      if (!user.quizzes) user.quizzes = [];
-      const alreadySaved = user.quizzes.some((q) => q.attemptId === attemptId);
-      if (!alreadySaved) {
-        user.quizzes.push({
-          attemptId,
-          topic,
-          difficulty,
-          score,
-          totalQuestions,
-          percentage,
-          date: new Date(),
-          results,
-        });
+    if (!user) {
+      throw new Error("Authenticated user record could not be loaded for quiz persistence.");
+    }
+    if (!user.quizzes) user.quizzes = [];
+    const alreadySaved = user.quizzes.some((q) => q.attemptId === attemptId);
+    if (!alreadySaved) {
+      user.quizzes.push({
+        attemptId,
+        topic,
+        difficulty,
+        score,
+        totalQuestions,
+        percentage,
+        date: new Date(),
+        results,
+      });
 
-        // Maintain legacy testScores compatibility
-        if (!user.testScores) user.testScores = [];
-        let topicScoreEntry = user.testScores.find(
-          (ts) => ts.topic.toLowerCase() === topic.toLowerCase()
-        );
-        if (topicScoreEntry) {
-          topicScoreEntry.scores.push(percentage);
-        } else {
-          user.testScores.push({ topic, scores: [percentage] });
-        }
-        await user.save();
+      // Maintain legacy testScores compatibility
+      if (!user.testScores) user.testScores = [];
+      let topicScoreEntry = user.testScores.find(
+        (ts) => ts.topic.toLowerCase() === topic.toLowerCase()
+      );
+      if (topicScoreEntry) {
+        topicScoreEntry.scores.push(percentage);
+      } else {
+        user.testScores.push({ topic, scores: [percentage] });
       }
+      await user.save();
     }
 
-    // Clean up active quiz from session
+    // Clean up active quiz from session only after confirmed DB persistence
     delete activeQuizzes[attemptId];
+    lockedActiveQuiz = null;
 
     res.render("quiz-result.ejs", {
       topic,
@@ -847,15 +1014,18 @@ app.post("/submit-quiz", isAuthenticated, async (req, res) => {
       results,
     });
   } catch (err) {
+    if (lockedActiveQuiz) {
+      lockedActiveQuiz.submitted = false;
+    }
     console.error("Error scoring quiz:", err);
     res.status(500).render("error.ejs", {
       title: "Quiz Evaluation Notice",
-      message: "An issue occurred while evaluating your answers. Please try again.",
+      message: "We could not save your quiz attempt due to a temporary server or database issue. Your submission was not recorded — please try again.",
     });
   }
 });
 
-app.post("/generate-resource", async (req, res) => {
+app.post("/generate-resource", isAuthenticated, async (req, res) => {
   try {
     const topic = (req.body.topic || "General").trim();
     let quizResults = [];
@@ -959,11 +1129,11 @@ Generate a structured study roadmap with performance summary, weak areas, recomm
 });
 
 
-const { computeStudentAnalytics } = require("./services/studentAnalytics");
+const { computeStudentAnalytics, parseValidDate } = require("./services/studentAnalytics");
 
 app.get("/dashboard", isAuthenticated, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).lean();
     if (!user) return res.redirect("/login");
     if (user.isAdmin) {
       return res.redirect("/admin/dashboard");
@@ -978,7 +1148,7 @@ app.get("/dashboard", isAuthenticated, async (req, res) => {
 
 app.get("/progress", isAuthenticated, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).lean();
     if (!user) return res.redirect("/login");
     if (user.isAdmin) {
       return res.redirect("/admin/scores");
@@ -995,16 +1165,25 @@ app.get("/progress", isAuthenticated, async (req, res) => {
 // Dedicated Assessment Attempt Review Permalink
 app.get("/quiz/review/:attemptIdOrIndex", isAuthenticated, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).lean();
     if (!user) return res.redirect("/login");
 
     const param = (req.params.attemptIdOrIndex || "").trim();
-    const quizzes = user.quizzes || [];
+    const rawQuizzes = Array.isArray(user.quizzes) ? user.quizzes : [];
+    const quizzes = [...rawQuizzes].sort((a, b) => {
+      const da = parseValidDate(a.date);
+      const db = parseValidDate(b.date);
+      return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+    });
 
-    // 1. Search by attemptId
-    let quiz = quizzes.find((q) => q.attemptId && q.attemptId === param);
+    // 1. Search by attemptId or subdocument _id
+    let quiz = quizzes.find(
+      (q) =>
+        (q.attemptId && String(q.attemptId) === param) ||
+        (q._id && String(q._id) === param)
+    );
 
-    // 2. If not found and param is a valid integer index
+    // 2. If not found and param is a valid 0-based chronological integer index
     if (!quiz && /^\d+$/.test(param)) {
       const idx = parseInt(param, 10);
       if (idx >= 0 && idx < quizzes.length) {
@@ -1021,21 +1200,21 @@ app.get("/quiz/review/:attemptIdOrIndex", isAuthenticated, async (req, res) => {
 
     const results = quiz.results || [];
     const score =
-      typeof quiz.score === "number"
+      typeof quiz.score === "number" && !isNaN(quiz.score)
         ? quiz.score
         : results.filter((r) => r.isCorrect).length;
     const total =
       typeof quiz.totalQuestions === "number" && quiz.totalQuestions > 0
         ? quiz.totalQuestions
         : results.length > 0
-        ? results.length
-        : 5;
+          ? results.length
+          : 0;
     const percentage =
-      typeof quiz.percentage === "number"
+      typeof quiz.percentage === "number" && !isNaN(quiz.percentage)
         ? quiz.percentage
         : total > 0
-        ? Math.round((score / total) * 100)
-        : 0;
+          ? Math.round((score / total) * 100)
+          : null;
 
     res.render("quiz-result.ejs", {
       topic: quiz.topic || "General",
@@ -1106,7 +1285,7 @@ app.get("/login", (req, res) => {
 });
 
 // Signup Logic
-app.post("/signup", async (req, res) => {
+app.post("/signup", signupLimiter, async (req, res) => {
   try {
     let { username, email, password, educationLevel } = req.body;
     console.log(`Signup attempt for username: "${username ? username.trim() : "anonymous"}"`);
@@ -1139,6 +1318,7 @@ app.post("/signup", async (req, res) => {
 // Login Logic
 app.post(
   "/login",
+  loginLimiter,
   passport.authenticate("local", { failureRedirect: "/login?error=1" }),
   async (req, res) => {
     try {
@@ -1152,6 +1332,9 @@ app.post(
       }
 
       console.log("Logged In User:", user.username, "| Role:", user.isAdmin ? "Administrator" : "Student");
+
+      // Rotate CSRF token upon successful authentication to prevent fixation
+      rotateCsrfToken(req);
 
       // Check role and redirect to dedicated role dashboard
       if (user.isAdmin) {
@@ -1246,47 +1429,79 @@ app.get(["/todo", "/todos"], isAuthenticated, async (req, res) => {
   }
 });
 
-// Add a todo: /todo/add?task=Read+book
-app.get("/todo/add", isAuthenticated, async (req, res) => {
-  const { task } = req.query;
-  if (task) {
-    await User.findByIdAndUpdate(req.user._id, {
-      $push: { todos: { task } },
-    });
+// Method Not Allowed (405) for state-changing GET /todo/add
+app.get("/todo/add", isAuthenticated, (req, res) => {
+  res.set("Allow", "POST");
+  return res.status(405).render("error.ejs", {
+    title: "Method Not Allowed (405)",
+    message: "Adding a todo requires a secure POST request with CSRF protection.",
+    statusCode: 405,
+  });
+});
+
+// Secure POST endpoint for Adding a Todo with CSRF protection
+app.post("/todo/add", isAuthenticated, async (req, res) => {
+  try {
+    const task = req.body && req.body.task;
+    if (task && typeof task === "string" && task.trim().length > 0) {
+      await User.findByIdAndUpdate(req.user._id, {
+        $push: { todos: { task: task.trim() } },
+      });
+    }
+  } catch (err) {
+    console.error("Todo add error:", err);
   }
   res.redirect("/todo");
 });
 
-// Complete a todo: /todo/complete?index=0
-app.get("/todo/complete", isAuthenticated, async (req, res) => {
+// Method Not Allowed (405) for state-changing GET /todo/complete
+app.get(["/todo/complete", "/todo/complete/:index"], isAuthenticated, (req, res) => {
+  res.set("Allow", "POST");
+  return res.status(405).render("error.ejs", {
+    title: "Method Not Allowed (405)",
+    message: "Completing a todo requires a secure POST request with CSRF protection.",
+    statusCode: 405,
+  });
+});
+
+// Secure POST endpoint for Completing a Todo with CSRF protection
+app.post("/todo/complete/:index", isAuthenticated, async (req, res) => {
   try {
-    const index = parseInt(req.query.index, 10);
+    const index = parseInt(req.params.index, 10);
     const user = await User.findById(req.user._id);
     if (!isNaN(index) && index >= 0 && user && user.todos && index < user.todos.length) {
       user.todos[index].completed = true;
       await user.save();
     }
-    res.redirect("/todo");
   } catch (err) {
     console.error("Todo complete error:", err);
-    res.redirect("/todo");
   }
+  res.redirect("/todo");
 });
 
-// Delete a todo: /todo/delete?index=0
-app.get("/todo/delete", isAuthenticated, async (req, res) => {
+// Method Not Allowed (405) for state-changing GET /todo/delete
+app.get(["/todo/delete", "/todo/delete/:index"], isAuthenticated, (req, res) => {
+  res.set("Allow", "POST");
+  return res.status(405).render("error.ejs", {
+    title: "Method Not Allowed (405)",
+    message: "Deleting a todo requires a secure POST request with CSRF protection.",
+    statusCode: 405,
+  });
+});
+
+// Secure POST endpoint for Deleting a Todo with CSRF protection
+app.post("/todo/delete/:index", isAuthenticated, async (req, res) => {
   try {
-    const index = parseInt(req.query.index, 10);
+    const index = parseInt(req.params.index, 10);
     const user = await User.findById(req.user._id);
     if (!isNaN(index) && index >= 0 && user && user.todos && index < user.todos.length) {
       user.todos.splice(index, 1);
       await user.save();
     }
-    res.redirect("/todo");
   } catch (err) {
     console.error("Todo delete error:", err);
-    res.redirect("/todo");
   }
+  res.redirect("/todo");
 });
 
 
@@ -1334,6 +1549,14 @@ app.get("/todo/delete", isAuthenticated, async (req, res) => {
 
 
 // ==========================================
+// INTEGRATED STUDENT MANAGEMENT (React 18 + Redux Toolkit) - STATIC ASSETS
+// ==========================================
+const reactDistPath = path.join(__dirname, "practicals", "react-student-management", "dist");
+app.use("/admin/students/assets", express.static(path.join(reactDistPath, "assets")));
+app.use("/admin/assets", express.static(path.join(reactDistPath, "assets")));
+app.use("/assets", express.static(path.join(reactDistPath, "assets")));
+
+// ==========================================
 // ADMIN DASHBOARD & ANALYTICS APIs
 // ==========================================
 const adminRoutes = require("./routes/admin");
@@ -1351,26 +1574,46 @@ app.use("/api/interviews", interviewRoutes);
 
 
 
-// Logout Logic
-app.get("/logout", (req, res, next) => {
+// Logout Logic: Reject state-changing GET /logout with 405 Method Not Allowed
+app.get("/logout", (req, res) => {
+  res.set("Allow", "POST");
+  return res.status(405).render("error.ejs", {
+    title: "Method Not Allowed (405)",
+    message: "Signing out requires a secure POST request with CSRF protection.",
+    statusCode: 405,
+  });
+});
+
+// Secure POST endpoint for Logout with CSRF protection
+app.post("/logout", (req, res, next) => {
   req.logout(function (error) {
     if (error) {
       return next(error);
     }
-
-    res.redirect("/login");
+    if (req.session) {
+      req.session.destroy(function () {
+        res.clearCookie("learnsmart.sid");
+        return res.redirect("/login");
+      });
+    } else {
+      res.clearCookie("learnsmart.sid");
+      return res.redirect("/login");
+    }
   });
 });
 
 // ==========================================
-// HEALTH CHECK ENDPOINT (Deployment Monitoring)
+// HEALTH CHECK ENDPOINT (Deployment Monitoring & Readiness)
 // ==========================================
 app.get("/health", (req, res) => {
-  res.status(200).json({
-    status: "healthy",
-    uptime: process.uptime(),
+  const isDbReady = mongoose.connection.readyState === 1;
+  const statusCode = isDbReady ? 200 : 503;
+
+  res.status(statusCode).json({
+    status: isDbReady ? "healthy" : "unhealthy",
+    uptime: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
-    database: mongoose.connection.readyState === 1 ? "connected" : "connecting/disconnected",
+    database: isDbReady ? "connected" : "disconnected",
     service: "LearnSmart — AI-Powered Learning Platform",
   });
 });
@@ -1384,13 +1627,10 @@ app.use("/api/students", studentRoutes);
 // ==========================================
 // INTEGRATED STUDENT MANAGEMENT (React 18 + Redux Toolkit) - ADMIN AREA
 // ==========================================
-const reactDistPath = path.join(__dirname, "practicals", "react-student-management", "dist");
+// Favicon handler to cleanly satisfy automatic browser requests
+app.get("/favicon.ico", (req, res) => res.status(204).end());
 
-// Serve assets for /admin/students and general assets
 app.use("/admin/students", requireAdmin, express.static(reactDistPath));
-app.use("/admin/students/assets", express.static(path.join(reactDistPath, "assets")));
-app.use("/admin/assets", express.static(path.join(reactDistPath, "assets")));
-app.use("/assets", express.static(path.join(reactDistPath, "assets")));
 
 // Canonical location for Student Management portal
 app.get("/admin/students*", requireAdmin, (req, res) => {
@@ -1432,18 +1672,61 @@ app.get("/practical/student-management*", (req, res) => {
 });
 
 // ==========================================
-// Server Start
+// Server Start (Database-First Startup) & Graceful Shutdown
 // ==========================================
+const { createShutdownHandler } = require("./services/gracefulShutdown");
+
 const PORT = process.env.PORT || 3000;
-if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+
+let shutdownManager = null;
+
+function setupGracefulShutdown(server) {
+  shutdownManager = createShutdownHandler({
+    server,
+    mongooseInstance: mongoose,
+    sessionStore: store,
   });
+  return shutdownManager.registerSignalHandlers();
+}
+
+async function startServer() {
+  const isConnected = await connectDatabase();
+  if (isProduction && !isConnected) {
+    console.error("[FATAL] Production startup aborted due to database connection failure.");
+    process.exit(1);
+  }
+
+  return new Promise((resolve) => {
+    const server = app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+      resolve(server);
+    });
+  });
+}
+
+if (require.main === module) {
+  startServer()
+    .then((server) => {
+      setupGracefulShutdown(server);
+    })
+    .catch((err) => {
+      console.error("Server startup fatal exception:", err.message);
+      process.exit(1);
+    });
 }
 
 module.exports = {
   app,
   computeStudentAnalytics,
+  connectDatabase,
+  startServer,
+  setupGracefulShutdown,
+  createShutdownHandler,
+  resolveDatabaseUri,
+  isLoopbackUri,
+  defaultSecurityHeaders,
+  csrfProtection,
+  rotateCsrfToken,
 };
 
 

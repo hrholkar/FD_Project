@@ -7,9 +7,11 @@
 
     <style>
         .admin-learner-wrap {
+            width: 100%;
             max-width: 1400px;
             margin: 0 auto;
             padding: 1.75rem 2rem 3.5rem 2rem;
+            box-sizing: border-box;
         }
 
         @media (max-width: 850px) {
@@ -23,6 +25,10 @@
             grid-template-columns: 1.25fr 1fr;
             gap: 1.5rem;
             margin-bottom: 2rem;
+        }
+
+        .learner-grid-2col > * {
+            min-width: 0;
         }
 
         @media (max-width: 1050px) {
@@ -433,7 +439,13 @@
                                 </td>
                             </tr>
                         <% } else { %>
-                            <% analytics.performanceOverTime.forEach((quiz) => { %>
+                            <% analytics.performanceOverTime.forEach((quiz) => { 
+                                const hasPct = typeof quiz.percentage === 'number' && !isNaN(quiz.percentage);
+                                const parsedDate = quiz.date ? new Date(quiz.date) : null;
+                                const dateLabel = (parsedDate && !isNaN(parsedDate.getTime()))
+                                    ? parsedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                                    : 'N/A';
+                            %>
                                 <tr>
                                     <td style="font-weight: 800;">#<%= quiz.attemptNumber %></td>
                                     <td style="font-weight: 800; color: var(--ls-black);">
@@ -445,16 +457,18 @@
                                         </span>
                                     </td>
                                     <td style="color: var(--ls-muted); font-size: 0.85rem;">
-                                        <%= quiz.date ? new Date(quiz.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A' %>
+                                        <%= dateLabel %>
                                     </td>
                                     <td style="font-weight: 700;">
-                                        <%= quiz.score %> / <%= quiz.totalQuestions %>
+                                        <%= quiz.totalQuestions > 0 ? (quiz.score + ' / ' + quiz.totalQuestions) : (quiz.score + ' (legacy)') %>
                                     </td>
-                                    <td style="font-weight: 900; color: <%= quiz.percentage >= 70 ? 'var(--ls-green)' : (quiz.percentage >= 50 ? 'var(--ls-purple)' : 'var(--ls-coral)') %>;">
-                                        <%= quiz.percentage %>%
+                                    <td style="font-weight: 900; color: <%= !hasPct ? 'var(--ls-muted)' : (quiz.percentage >= 70 ? 'var(--ls-green)' : (quiz.percentage >= 50 ? 'var(--ls-purple)' : 'var(--ls-coral)')) %>;">
+                                        <%= hasPct ? (quiz.percentage + '%') : 'N/A' %>
                                     </td>
                                     <td>
-                                        <% if (quiz.percentage >= 80) { %>
+                                        <% if (!hasPct) { %>
+                                            <span class="badge badge-outline">Unverifiable</span>
+                                        <% } else if (quiz.percentage >= 80) { %>
                                             <span class="badge badge-green">Mastery</span>
                                         <% } else if (quiz.percentage >= 65) { %>
                                             <span class="badge badge-blue">Passing</span>
@@ -481,7 +495,8 @@
     <!-- Chart.js Visualization Logic -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const performanceData = <%- JSON.stringify(analytics.performanceOverTime) %>;
+            const performanceData = (<%- JSON.stringify(analytics.performanceOverTime) %>)
+                .filter(p => typeof p.percentage === 'number' && !isNaN(p.percentage));
             const subjectsData = <%- JSON.stringify(analytics.subjects) %>;
             const distributionData = <%- JSON.stringify(scoreDistribution.buckets) %>;
 
@@ -541,17 +556,18 @@
                 });
             }
 
-            // 2. Topic-Wise Performance Bar Chart
+            // 2. Topic-Wise Performance Bar Chart (exclude unverifiable legacy topics with 0 scored attempts)
+            const scoredSubjects = subjectsData.filter(s => (typeof s.scoredAttempts === 'number' ? s.scoredAttempts > 0 : s.attempts > 0));
             const topicCtx = document.getElementById('topicPerformanceChart');
-            if (topicCtx && subjectsData.length > 0) {
+            if (topicCtx && scoredSubjects.length > 0) {
                 new Chart(topicCtx, {
                     type: 'bar',
                     data: {
-                        labels: subjectsData.map(s => s.subject),
+                        labels: scoredSubjects.map(s => s.subject),
                         datasets: [{
                             label: 'Average Score (%)',
-                            data: subjectsData.map(s => s.averageScore),
-                            backgroundColor: subjectsData.map(s => 
+                            data: scoredSubjects.map(s => s.averageScore),
+                            backgroundColor: scoredSubjects.map(s => 
                                 s.averageScore >= 80 ? '#22A65A' : (s.averageScore >= 65 ? '#5B20FF' : '#F45145')
                             ),
                             borderWidth: 2,
@@ -584,7 +600,7 @@
                             tooltip: {
                                 callbacks: {
                                     afterLabel: ctx => {
-                                        const item = subjectsData[ctx.dataIndex];
+                                        const item = scoredSubjects[ctx.dataIndex];
                                         return `Attempts: ${item.attempts} | Best: ${item.highestScore}%`;
                                     }
                                 }
