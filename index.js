@@ -34,7 +34,7 @@ function isLoopbackUri(uriString) {
     for (const h of hosts) {
       const colonIdx = h.lastIndexOf(":");
       const hostOnly = colonIdx !== -1 && !h.endsWith("]") ? h.substring(0, colonIdx) : h;
-      const cleanHost = hostOnly.replace(/^\[|\]$/g, "");
+      const cleanHost = hostOnly.replace(/^[|]$/g, "");
 
       if (
         cleanHost === "localhost" ||
@@ -59,12 +59,14 @@ function isLoopbackUri(uriString) {
 function resolveDatabaseUri() {
   const isProd = process.env.NODE_ENV === "production";
   const canonical = process.env.MONGODB_URI;
-  const legacy = process.env.ATLAS_URL;
+  const legacyAtlas = process.env.ATLAS_URL;
+  const aliasMongo = process.env.MONGO_URI;
+  const aliasDatabase = process.env.DATABASE_URL;
 
-  // Canonical precedence: MONGODB_URI first, then legacy ATLAS_URL
-  let candidate = (canonical || legacy || "").trim();
+  // Precedence order: MONGODB_URI (canonical) > ATLAS_URL (legacy) > MONGO_URI (alias) > DATABASE_URL (alias)
+  let candidate = (canonical || legacyAtlas || aliasMongo || aliasDatabase || "").trim();
 
-  if (canonical && legacy && canonical.trim() !== legacy.trim()) {
+  if (canonical && legacyAtlas && canonical.trim() !== legacyAtlas.trim()) {
     console.warn(
       "[Database Configuration] Both MONGODB_URI and ATLAS_URL are defined. " +
       "Using MONGODB_URI as the canonical production database connection string."
@@ -78,7 +80,8 @@ function resolveDatabaseUri() {
         " [FATAL DATABASE CONFIGURATION ERROR]\n" +
         " In production (NODE_ENV=production), a valid remote\n" +
         " MongoDB connection URI must be configured via the\n" +
-        " MONGODB_URI (or ATLAS_URL) environment variable.\n" +
+        " MONGODB_URI (or ATLAS_URL / MONGO_URI / DATABASE_URL)\n" +
+        " environment variable.\n" +
         " Silent fallback to localhost is strictly disabled.\n" +
         "=======================================================\n"
       );
@@ -177,6 +180,7 @@ if (isProduction) {
       " In production (NODE_ENV=production), a strong\n" +
       " SESSION_SECRET (minimum 16 characters) must be set\n" +
       " in environment variables before the server can start.\n" +
+      " Silent fallback to an ephemeral secret is strictly prohibited.\n" +
       "=======================================================\n"
     );
     process.exit(1);
@@ -199,7 +203,6 @@ if (isProduction) {
     );
   }
 }
-
 // MongoDB Session Store with cryptographically resolved secret
 const store = MongoStore.create({
   mongoUrl: dburl,
