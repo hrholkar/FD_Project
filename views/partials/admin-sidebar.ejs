@@ -1,0 +1,86 @@
+<%
+  const mode = typeof adminPage !== 'undefined' ? adminPage : 'dashboard';
+%>
+<aside class="sidebar" id="adminSidebar" aria-label="Admin navigation">
+  <div>
+    <a href="/admin/dashboard" class="sidebar-brand">
+      <span class="brand-icon"><i class="fas fa-user-graduate"></i></span>
+      <span class="brand-name">LearnSmart</span>
+      <span class="admin-badge">ADMIN</span>
+    </a>
+
+    <nav class="sidebar-nav">
+      <% if (mode === 'dashboard') { %>
+        <button type="button" class="sidebar-link active" data-section="overview">
+          <i class="fas fa-th-large"></i>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="sidebar-link" data-section="students">
+          <i class="fas fa-users"></i>
+          <span>Students</span>
+        </button>
+        <button type="button" class="sidebar-link" data-section="analytics">
+          <i class="fas fa-chart-pie"></i>
+          <span>Analytics</span>
+        </button>
+        <a href="/admin/quizzes" class="sidebar-link">
+          <i class="fas fa-clipboard-check"></i>
+          <span>Quiz Management</span>
+        </a>
+        <a href="/admin/scores" class="sidebar-link">
+          <i class="fas fa-list-alt"></i>
+          <span>Quiz Performance</span>
+        </a>
+        <button type="button" class="sidebar-link" data-section="resources">
+          <i class="fas fa-folder"></i>
+          <span>Manage Resources</span>
+        </button>
+        <button type="button" class="sidebar-link" data-section="settings">
+          <i class="fas fa-cog"></i>
+          <span>Settings</span>
+        </button>
+      <% } else { %>
+        <a href="/admin/dashboard" class="sidebar-link">
+          <i class="fas fa-th-large"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="/admin/dashboard?section=students" class="sidebar-link">
+          <i class="fas fa-users"></i>
+          <span>Students</span>
+        </a>
+        <a href="/admin/dashboard?section=analytics" class="sidebar-link">
+          <i class="fas fa-chart-pie"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="/admin/quizzes" class="sidebar-link <%= mode === 'quizzes' ? 'active' : '' %>">
+          <i class="fas fa-clipboard-check"></i>
+          <span>Quiz Management</span>
+        </a>
+        <a href="/admin/scores" class="sidebar-link <%= mode === 'scores' ? 'active' : '' %>">
+          <i class="fas fa-list-alt"></i>
+          <span>Quiz Performance</span>
+        </a>
+        <a href="/admin/dashboard?section=resources" class="sidebar-link">
+          <i class="fas fa-folder"></i>
+          <span>Manage Resources</span>
+        </a>
+        <a href="/admin/dashboard?section=settings" class="sidebar-link">
+          <i class="fas fa-cog"></i>
+          <span>Settings</span>
+        </a>
+      <% } %>
+      <a href="/logout" class="sidebar-link" style="color: #FCA5A5; margin-top: 6px;">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Logout</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="sidebar-promo">
+    <div class="promo-title">EMPOWER STUDENTS<br>BUILD FUTURES</div>
+    <div class="promo-footer">
+      <span>ADMINISTRATION HUB</span>
+      <i class="fas fa-chart-line"></i>
+    </div>
+  </div>
+</aside>

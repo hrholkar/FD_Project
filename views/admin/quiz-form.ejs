@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= mode === 'edit' ? 'Edit Quiz' : 'Create Institutional Quiz' %> | LearnSmart Admin</title>
+  <%- include('../partials/head-assets.ejs') %>
+  <%- include('../partials/admin-shell-styles.ejs') %>
+  <style>
+    .mode-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .mode-tab {
+      padding: 10px 16px;
+      border: 1.5px solid var(--ls-ink);
+      border-radius: 10px;
+      background: var(--ls-white);
+      color: var(--ls-ink);
+      font-family: var(--ls-font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-tab.active {
+      background: var(--purple);
+      color: #ffffff;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .q-card {
+      background: var(--ls-surface);
+      border: 1.5px solid var(--ls-ink);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .q-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .opts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .unit-box {
+      background: var(--ls-surface);
+      border: 1.5px solid var(--ls-ink);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .preview-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.65);
+      z-index: 2000;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .preview-modal.open {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .preview-dialog {
+      max-width: 760px;
+      width: 100%;
+      background: #ffffff;
+      border: 2px solid var(--ls-ink);
+      border-radius: 18px;
+      padding: 26px;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <%- include('../partials/admin-sidebar.ejs', { adminPage: 'quizzes' }) %>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-sidebar-btn" id="mobileSidebarBtn" aria-label="Toggle admin sidebar" aria-expanded="false">
+            <i class="fas fa-bars"></i>
+          </button>
+          <span class="ls-pill ls-pill-white"><i class="fas fa-clipboard-check"></i> <%= mode === 'edit' ? 'Edit Assessment' : 'Create Assessment' %></span>
+        </div>
+        <div class="topbar-right">
+          <a href="/admin/quizzes" class="ls-btn ls-btn-white" style="padding: 8px 14px; font-size: 0.84rem;">
+            <i class="fas fa-arrow-left"></i> All Quizzes
+          </a>
+        </div>
+      </header>
+
+      <main class="dashboard-body">
+        <section class="ls-hero-banner">
+          <div class="ls-hero-flex">
+            <div>
+              <span class="ls-pill ls-pill-purple"><i class="fas fa-wand-magic-sparkles"></i> Institutional Studio</span>
+              <h1 class="ls-hero-title"><%= mode === 'edit' ? 'Edit Institutional Quiz' : 'Create Institutional Quiz' %></h1>
+              <p class="ls-hero-subtitle">Build manually, generate via Gemini AI topics, or upload a PDF/DOCX/TXT syllabus. Every question stays editable before saving as Draft or Publishing.</p>
+            </div>
+          </div>
+        </section>
+
+        <% if (error) { %>
+          <div class="ls-alert ls-alert-danger" role="alert"><i class="fas fa-exclamation-circle"></i><span><%= error %></span></div>
+        <% } %>
+
+        <% if (mode !== 'edit') { %>
+          <div class="mode-tabs" role="tablist" aria-label="Quiz Creation Methods">
+            <button type="button" class="mode-tab active" data-mode="manual"><i class="fas fa-edit"></i> Manual Builder</button>
+            <button type="button" class="mode-tab" data-mode="ai_topic"><i class="fas fa-robot"></i> AI Topic Generator</button>
+            <button type="button" class="mode-tab" data-mode="syllabus_upload"><i class="fas fa-file-upload"></i> Syllabus Upload (PDF/DOCX/TXT)</button>
+          </div>
+
+          <!-- Method B: AI Topic Generation Assistant -->
+          <section class="ls-card" id="panel-ai_topic" style="display: none;">
+            <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 12px;"><i class="fas fa-robot" style="color: var(--purple);"></i> Generate Questions from Subject & Topic</h2>
+            <div id="aiAlert" class="ls-alert ls-alert-danger" style="display: none;"></div>
+            <div class="form-grid">
+              <div>
+                <label for="aiSubject" class="ls-label">Subject</label>
+                <input type="text" id="aiSubject" class="ls-input" placeholder="e.g., Operating Systems">
+              </div>
+              <div>
+                <label for="aiTopic" class="ls-label">Topic</label>
+                <input type="text" id="aiTopic" class="ls-input" placeholder="e.g., Process Scheduling & Deadlocks">
+              </div>
+              <div>
+                <label for="aiLevel" class="ls-label">Education Level</label>
+                <input type="text" id="aiLevel" class="ls-input" value="3rd Year">
+              </div>
+              <div>
+                <label for="aiDifficulty" class="ls-label">Difficulty</label>
+                <select id="aiDifficulty" class="ls-select">
+                  <option value="Easy">Easy</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Hard">Hard</option>
+                </select>
+              </div>
+              <div>
+                <label for="aiCount" class="ls-label">Number of Questions</label>
+                <input type="number" id="aiCount" class="ls-input" value="5" min="1" max="20">
+              </div>
+              <div>
+                <label for="aiType" class="ls-label">Question Type</label>
+                <select id="aiType" class="ls-select">
+                  <option value="MCQ" selected>Multiple Choice (MCQ)</option>
+                  <option value="Conceptual">Conceptual MCQ</option>
+                  <option value="Scenario-Based">Scenario-Based MCQ</option>
+                </select>
+              </div>
+              <div>
+                <label for="aiMarks" class="ls-label">Marks per Question</label>
+                <input type="number" id="aiMarks" class="ls-input" value="1" min="0.5" step="0.5">
+              </div>
+            </div>
+            <div style="margin-top: 12px;">
+              <label for="aiInstructions" class="ls-label">Additional Instructions (Optional)</label>
+              <input type="text" id="aiInstructions" class="ls-input" placeholder="e.g., Focus on numerical scheduling turnaround problems">
+            </div>
+            <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="button" id="runAiTopicBtn" class="ls-btn ls-btn-purple">
+                <i class="fas fa-magic"></i> Generate Editable Preview Questions
+              </button>
+            </div>
+          </section>
+
+          <!-- Method C: Syllabus Upload Assistant -->
+          <section class="ls-card" id="panel-syllabus_upload" style="display: none;">
+            <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 12px;"><i class="fas fa-file-pdf" style="color: var(--ls-orange);"></i> Generate Grounded Quiz from Uploaded Syllabus</h2>
+            <div id="sylAlert" class="ls-alert ls-alert-danger" style="display: none;"></div>
+            <div class="form-grid">
+              <div>
+                <label for="sylSubject" class="ls-label">Subject Name</label>
+                <input type="text" id="sylSubject" class="ls-input" placeholder="e.g., Computer Networks">
+              </div>
+              <div>
+                <label for="sylFile" class="ls-label">Upload Syllabus (PDF, DOCX, TXT, max 5 MB)</label>
+                <input type="file" id="sylFile" accept=".pdf,.docx,.txt" class="ls-input" style="padding: 8px;">
+              </div>
+            </div>
+            <div style="margin-top: 12px;">
+              <button type="button" id="extractSyllabusBtn" class="ls-btn ls-btn-orange">
+                <i class="fas fa-upload"></i> Upload & Extract Topics
+              </button>
+            </div>
+
+            <div id="syllabusStep2" style="display: none; margin-top: 20px; padding-top: 18px; border-top: 1.5px solid var(--ls-border-soft);">
+              <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 10px;">Select Extracted Units & Topics</h3>
+              <div id="extractedUnitsWrap"></div>
+              <div class="form-grid" style="margin-top: 14px;">
+                <div>
+                  <label for="sylCount" class="ls-label">Question Count</label>
+                  <input type="number" id="sylCount" class="ls-input" value="5" min="1" max="20">
+                </div>
+                <div>
+                  <label for="sylDifficulty" class="ls-label">Difficulty</label>
+                  <select id="sylDifficulty" class="ls-select">
+                    <option value="Easy">Easy</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="sylLevel" class="ls-label">Education Level</label>
+                  <input type="text" id="sylLevel" class="ls-input" value="3rd Year">
+                </div>
+                <div>
+                  <label for="sylMarks" class="ls-label">Marks per Question</label>
+                  <input type="number" id="sylMarks" class="ls-input" value="1" min="0.5" step="0.5">
+                </div>
+                <div>
+                  <label for="sylDist" class="ls-label">Question Distribution</label>
+                  <input type="text" id="sylDist" class="ls-input" value="Balanced across all selected units">
+                </div>
+              </div>
+              <button type="button" id="generateSyllabusQuizBtn" class="ls-btn ls-btn-purple" style="margin-top: 14px;">
+                <i class="fas fa-wand-magic-sparkles"></i> Generate Syllabus Quiz Preview
+              </button>
+            </div>
+          </section>
+        <% } %>
+
+        <!-- Main Assessment Form & Question Editor -->
+        <form action="<%= mode === 'edit' ? `/admin/quizzes/${quiz._id}/update` : '/admin/quizzes' %>" method="POST" id="mainQuizForm">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="creationMethod" id="creationMethodInput" value="<%= quiz ? quiz.creationMethod : 'manual' %>">
+          <input type="hidden" name="questionsJson" id="questionsJsonInput">
+
+          <section class="ls-card" style="margin-bottom: 20px;">
+            <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 14px;"><i class="fas fa-sliders-h" style="color: var(--purple);"></i> Assessment Settings</h2>
+            <div class="form-grid">
+              <div>
+                <label for="qTitle" class="ls-label">Quiz Title</label>
+                <input type="text" id="qTitle" name="title" class="ls-input" required value="<%= quiz ? quiz.title : '' %>" placeholder="e.g., Unit Test 1 — Process Management">
+              </div>
+              <div>
+                <label for="qSubject" class="ls-label">Subject</label>
+                <input type="text" id="qSubject" name="subject" class="ls-input" required value="<%= quiz ? quiz.subject : '' %>" placeholder="e.g., Operating Systems">
+              </div>
+              <div>
+                <label for="qLevel" class="ls-label">Education Level</label>
+                <input type="text" id="qLevel" name="educationLevel" class="ls-input" value="<%= quiz ? quiz.educationLevel : '3rd Year' %>">
+              </div>
+              <div>
+                <label for="qDiff" class="ls-label">Difficulty</label>
+                <select id="qDiff" name="difficulty" class="ls-select">
+                  <% ['Easy', 'Medium', 'Hard'].forEach(d => { %>
+                    <option value="<%= d %>" <%= (quiz && quiz.difficulty === d) || (!quiz && d === 'Medium') ? 'selected' : '' %>><%= d %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div>
+                <label for="qDuration" class="ls-label">Duration (Minutes)</label>
+                <input type="number" id="qDuration" name="durationMinutes" class="ls-input" min="1" value="<%= quiz ? quiz.durationMinutes : 30 %>">
+              </div>
+              <div>
+                <label for="qTotalMarksDisplay" class="ls-label">Total Marks (Auto-calculated)</label>
+                <input type="number" id="qTotalMarksDisplay" class="ls-input" readonly value="<%= quiz ? quiz.totalMarks : 1 %>">
+              </div>
+              <div>
+                <label for="qAttempts" class="ls-label">Maximum Attempts</label>
+                <input type="number" id="qAttempts" name="maxAttempts" class="ls-input" min="1" value="<%= quiz ? quiz.maxAttempts : 1 %>">
+              </div>
+              <div>
+                <label for="qPass" class="ls-label">Passing Percentage (%)</label>
+                <input type="number" id="qPass" name="passingPercentage" class="ls-input" min="0" max="100" value="<%= quiz ? quiz.passingPercentage : 40 %>">
+              </div>
+              <div>
+                <label for="qTimeZone" class="ls-label">Schedule Time Zone</label>
+                <% const activeTz = (quiz && quiz.timeZone) || (typeof defaultTimeZone !== 'undefined' ? defaultTimeZone : 'Asia/Kolkata'); %>
+                <select id="qTimeZone" name="timeZone" class="ls-select">
+                  <% (typeof timeZones !== 'undefined' ? timeZones : [{ value: 'Asia/Kolkata', label: 'Asia/Kolkata (IST, UTC+05:30)' }]).forEach(tz => { %>
+                    <option value="<%= tz.value %>" <%= activeTz === tz.value ? 'selected' : '' %>><%= tz.label %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div>
+                <label for="qStartDate" class="ls-label">Start Date (Optional)</label>
+                <input type="date" id="qStartDate" name="startDatePart" class="ls-input" value="<%= (quiz && quiz.startFormatted) ? quiz.startFormatted.dateInput : '' %>">
+              </div>
+              <div>
+                <label for="qStartTime" class="ls-label">Start Time</label>
+                <input type="time" id="qStartTime" name="startTimePart" class="ls-input" value="<%= (quiz && quiz.startFormatted) ? quiz.startFormatted.timeInput : '09:00' %>">
+              </div>
+              <div>
+                <label for="qEndDate" class="ls-label">End Date / Deadline (Optional)</label>
+                <input type="date" id="qEndDate" name="deadlineDatePart" class="ls-input" value="<%= (quiz && quiz.deadlineFormatted) ? quiz.deadlineFormatted.dateInput : '' %>">
+              </div>
+              <div>
+                <label for="qEndTime" class="ls-label">End Time</label>
+                <input type="time" id="qEndTime" name="deadlineTimePart" class="ls-input" value="<%= (quiz && quiz.deadlineFormatted) ? quiz.deadlineFormatted.timeInput : '23:59' %>">
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 14px;">
+              <div>
+                <label for="qDesc" class="ls-label">Description</label>
+                <textarea id="qDesc" name="description" rows="2" class="ls-textarea" placeholder="Brief summary for students"><%= quiz ? quiz.description : '' %></textarea>
+              </div>
+              <div>
+                <label for="qInst" class="ls-label">Instructions</label>
+                <textarea id="qInst" name="instructions" rows="2" class="ls-textarea" placeholder="Rules, timing, and attempt guidelines"><%= quiz ? quiz.instructions : '' %></textarea>
+              </div>
+            </div>
+
+            <div style="margin-top: 12px;">
+              <label style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer;">
+                <input type="checkbox" name="showFeedback" value="on" <%= (!quiz || quiz.showFeedback !== false) ? 'checked' : '' %> style="width: 16px; height: 16px;">
+                <span>Show correct answers and explanations after submission</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="ls-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+              <h2 style="font-size: 1.15rem; font-weight: 800;"><i class="fas fa-list-ol" style="color: var(--purple);"></i> Questions (<span id="questionCountLabel">0</span>)</h2>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="addQuestionBtn" class="ls-btn ls-btn-white" style="padding: 8px 13px; font-size: 0.84rem;">
+                  <i class="fas fa-plus"></i> Add Question
+                </button>
+                <button type="button" id="previewQuizBtn" class="ls-btn ls-btn-white" style="padding: 8px 13px; font-size: 0.84rem;">
+                  <i class="fas fa-eye"></i> Preview Quiz
+                </button>
+              </div>
+            </div>
+
+            <div id="questionsContainer"></div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1.5px solid var(--ls-border-soft);">
+              <button type="submit" name="action" value="draft" class="ls-btn ls-btn-white">
+                <i class="fas fa-save"></i> <%= mode === 'edit' ? 'Save Changes' : 'Save as Draft' %>
+              </button>
+              <button type="submit" name="action" value="publish" class="ls-btn ls-btn-purple">
+                <i class="fas fa-bullhorn"></i> Publish Quiz
+              </button>
+            </div>
+          </section>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <!-- Preview Modal -->
+  <div class="preview-modal" id="previewModal" role="dialog" aria-modal="true" aria-label="Quiz Preview">
+    <div class="preview-dialog">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 id="previewModalTitle" style="font-size: 1.35rem; font-weight: 800;">Quiz Preview</h2>
+        <button type="button" id="closePreviewBtn" class="ls-btn ls-btn-white" style="padding: 6px 12px;">Close</button>
+      </div>
+      <div id="previewModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const csrfToken = "<%= csrfToken %>";
+    const initialQuestions = <%- JSON.stringify((quiz && Array.isArray(quiz.questions) && quiz.questions.length > 0) ? quiz.questions : [{ question: '', options: ['', '', '', ''], answer: '', explanation: '', topic: 'General', difficulty: 'Medium', marks: 1 }]).replace(/</g, '\\u003c') %>;
+    let questions = initialQuestions.map((q) => ({ ...q }));
+
+    function syncTotalMarksAndCount() {
+      document.getElementById('questionCountLabel').textContent = questions.length;
+      const total = questions.reduce((sum, q) => sum + (Number(q.marks) || 1), 0);
+      document.getElementById('qTotalMarksDisplay').value = total;
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('questionsContainer');
+      container.replaceChildren();
+
+      questions.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'q-card';
+
+        const header = document.createElement('div');
+        header.className = 'q-card-header';
+        const titleBadge = document.createElement('strong');
+        titleBadge.textContent = `Question ${idx + 1}`;
+        header.appendChild(titleBadge);
+
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '6px';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'ls-btn ls-btn-white';
+        upBtn.style.padding = '4px 9px';
+        upBtn.style.fontSize = '0.75rem';
+        upBtn.textContent = '↑';
+        upBtn.disabled = idx === 0;
+        upBtn.addEventListener('click', () => {
+          [questions[idx - 1], questions[idx]] = [questions[idx], questions[idx - 1]];
+          renderQuestions();
+        });
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'ls-btn ls-btn-white';
+        downBtn.style.padding = '4px 9px';
+        downBtn.style.fontSize = '0.75rem';
+        downBtn.textContent = '↓';
+        downBtn.disabled = idx === questions.length - 1;
+        downBtn.addEventListener('click', () => {
+          [questions[idx + 1], questions[idx]] = [questions[idx], questions[idx + 1]];
+          renderQuestions();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'ls-btn ls-btn-danger';
+        delBtn.style.padding = '4px 9px';
+        delBtn.style.fontSize = '0.75rem';
+        delBtn.textContent = 'Remove';
+        delBtn.disabled = questions.length <= 1;
+        delBtn.addEventListener('click', () => {
+          questions.splice(idx, 1);
+          renderQuestions();
+        });
+
+        actions.append(upBtn, downBtn, delBtn);
+        header.appendChild(actions);
+        card.appendChild(header);
+
+        const qLabel = document.createElement('label');
+        qLabel.className = 'ls-label';
+        qLabel.textContent = 'Question Text';
+        const qInput = document.createElement('textarea');
+        qInput.className = 'ls-textarea';
+        qInput.rows = 2;
+        qInput.required = true;
+        qInput.value = q.question || '';
+        qInput.addEventListener('input', (e) => { questions[idx].question = e.target.value; });
+        card.append(qLabel, qInput);
+
+        const optsGrid = document.createElement('div');
+        optsGrid.className = 'opts-grid';
+        for (let oi = 0; oi < 4; oi++) {
+          const wrap = document.createElement('div');
+          const lbl = document.createElement('label');
+          lbl.className = 'ls-label';
+          lbl.textContent = `Option ${String.fromCharCode(65 + oi)}`;
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'ls-input';
+          inp.required = true;
+          inp.value = (q.options && q.options[oi]) || '';
+          inp.addEventListener('input', (e) => {
+            const oldVal = questions[idx].options[oi];
+            questions[idx].options[oi] = e.target.value;
+            if (questions[idx].answer === oldVal) {
+              questions[idx].answer = e.target.value;
+              renderCorrectSelect(ansSelect, idx);
+            } else {
+              renderCorrectSelect(ansSelect, idx);
+            }
+          });
+          wrap.append(lbl, inp);
+          optsGrid.appendChild(wrap);
+        }
+        card.appendChild(optsGrid);
+
+        const metaGrid = document.createElement('div');
+        metaGrid.className = 'form-grid';
+
+        const ansWrap = document.createElement('div');
+        const ansLbl = document.createElement('label');
+        ansLbl.className = 'ls-label';
+        ansLbl.textContent = 'Correct Answer';
+        var ansSelect = document.createElement('select');
+        ansSelect.className = 'ls-select';
+        renderCorrectSelect(ansSelect, idx);
+        ansSelect.addEventListener('change', (e) => { questions[idx].answer = e.target.value; });
+        ansWrap.append(ansLbl, ansSelect);
+
+        const topicWrap = document.createElement('div');
+        const topicLbl = document.createElement('label');
+        topicLbl.className = 'ls-label';
+        topicLbl.textContent = 'Topic / Chapter';
+        const topicInp = document.createElement('input');
+        topicInp.type = 'text';
+        topicInp.className = 'ls-input';
+        topicInp.value = q.topic || 'General';
+        topicInp.addEventListener('input', (e) => { questions[idx].topic = e.target.value; });
+        topicWrap.append(topicLbl, topicInp);
+
+        const marksWrap = document.createElement('div');
+        const marksLbl = document.createElement('label');
+        marksLbl.className = 'ls-label';
+        marksLbl.textContent = 'Marks';
+        const marksInp = document.createElement('input');
+        marksInp.type = 'number';
+        marksInp.min = '0.5';
+        marksInp.step = '0.5';
+        marksInp.className = 'ls-input';
+        marksInp.value = q.marks || 1;
+        marksInp.addEventListener('input', (e) => {
+          questions[idx].marks = Math.max(Number(e.target.value) || 1, 0.5);
+          syncTotalMarksAndCount();
+        });
+        marksWrap.append(marksLbl, marksInp);
+
+        metaGrid.append(ansWrap, topicWrap, marksWrap);
+        card.appendChild(metaGrid);
+
+        const expWrap = document.createElement('div');
+        expWrap.style.marginTop = '10px';
+        const expLbl = document.createElement('label');
+        expLbl.className = 'ls-label';
+        expLbl.textContent = 'Explanation';
+        const expInp = document.createElement('input');
+        expInp.type = 'text';
+        expInp.className = 'ls-input';
+        expInp.value = q.explanation || '';
+        expInp.addEventListener('input', (e) => { questions[idx].explanation = e.target.value; });
+        expWrap.append(expLbl, expInp);
+        card.appendChild(expWrap);
+
+        container.appendChild(card);
+      });
+
+      syncTotalMarksAndCount();
+    }
+
+    function renderCorrectSelect(selectEl, idx) {
+      const q = questions[idx];
+      const opts = q.options || ['', '', '', ''];
+      selectEl.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '-- Select Correct Answer --';
+      selectEl.appendChild(placeholder);
+      opts.forEach((opt, oi) => {
+        const op = document.createElement('option');
+        op.value = opt;
+        op.textContent = `${String.fromCharCode(65 + oi)}: ${opt || '(empty)'}`;
+        if (q.answer && q.answer === opt) op.selected = true;
+        selectEl.appendChild(op);
+      });
+    }
+
+    document.getElementById('addQuestionBtn').addEventListener('click', () => {
+      questions.push({ question: '', options: ['', '', '', ''], answer: '', explanation: '', topic: 'General', difficulty: 'Medium', marks: 1 });
+      renderQuestions();
+    });
+
+    document.getElementById('mainQuizForm').addEventListener('submit', (e) => {
+      const sd = document.getElementById('qStartDate')?.value;
+      const st = document.getElementById('qStartTime')?.value || '00:00';
+      const ed = document.getElementById('qEndDate')?.value;
+      const et = document.getElementById('qEndTime')?.value || '23:59';
+      if (sd && ed && `${ed}T${et}` <= `${sd}T${st}`) {
+        e.preventDefault();
+        alert('End date & time must be later than Start date & time.');
+        return;
+      }
+      const invalid = questions.some(q => !q.question.trim() || q.options.some(o => !o.trim()) || !q.answer);
+      if (invalid) {
+        e.preventDefault();
+        alert('Please fill in every question, all 4 options, and select the correct answer before saving.');
+        return;
+      }
+      document.getElementById('questionsJsonInput').value = JSON.stringify(questions);
+    });
+
+    // Mode switching tabs
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const mode = tab.dataset.mode;
+        document.getElementById('creationMethodInput').value = mode;
+        const aiPanel = document.getElementById('panel-ai_topic');
+        const sylPanel = document.getElementById('panel-syllabus_upload');
+        if (aiPanel) aiPanel.style.display = mode === 'ai_topic' ? 'block' : 'none';
+        if (sylPanel) sylPanel.style.display = mode === 'syllabus_upload' ? 'block' : 'none';
+      });
+    });
+
+    // AI Topic Generation
+    document.getElementById('runAiTopicBtn')?.addEventListener('click', async function () {
+      const alertBox = document.getElementById('aiAlert');
+      alertBox.style.display = 'none';
+      const subject = document.getElementById('aiSubject').value.trim();
+      const topic = document.getElementById('aiTopic').value.trim();
+      if (!subject || !topic) {
+        alertBox.textContent = 'Please enter both Subject and Topic.';
+        alertBox.style.display = 'flex';
+        return;
+      }
+      this.disabled = true;
+      const orig = this.innerHTML;
+      this.innerHTML = '<span class="ls-spinner"></span> Generating...';
+      try {
+        const res = await fetch('/admin/quizzes/ai-generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+          body: JSON.stringify({
+            subject,
+            topic,
+            educationLevel: document.getElementById('aiLevel').value.trim(),
+            difficulty: document.getElementById('aiDifficulty').value,
+            count: document.getElementById('aiCount').value,
+            questionType: document.getElementById('aiType').value,
+            marksPerQuestion: document.getElementById('aiMarks').value,
+            instructions: document.getElementById('aiInstructions').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Generation failed.');
+        questions = data.questions;
+        renderQuestions();
+        if (!document.getElementById('qTitle').value) document.getElementById('qTitle').value = `${subject} — ${topic}`;
+        if (!document.getElementById('qSubject').value) document.getElementById('qSubject').value = subject;
+        document.getElementById('qLevel').value = document.getElementById('aiLevel').value;
+        document.getElementById('qDiff').value = document.getElementById('aiDifficulty').value;
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'flex';
+      } finally {
+        this.disabled = false;
+        this.innerHTML = orig;
+      }
+    });
+
+    // Syllabus Upload & Topic Extraction
+    document.getElementById('extractSyllabusBtn')?.addEventListener('click', async function () {
+      const alertBox = document.getElementById('sylAlert');
+      alertBox.style.display = 'none';
+      const subject = document.getElementById('sylSubject').value.trim();
+      const file = document.getElementById('sylFile').files[0];
+      if (!subject || !file) {
+        alertBox.textContent = 'Please enter a subject and choose a PDF, DOCX, or TXT file.';
+        alertBox.style.display = 'flex';
+        return;
+      }
+      const fd = new FormData();
+      fd.append('subject', subject);
+      fd.append('syllabusFile', file);
+      this.disabled = true;
+      const orig = this.innerHTML;
+      this.innerHTML = '<span class="ls-spinner"></span> Extracting Topics...';
+      try {
+        const res = await fetch('/admin/quizzes/syllabus-extract', {
+          method: 'POST',
+          headers: { 'X-CSRF-Token': csrfToken },
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Extraction failed.');
+
+        const wrap = document.getElementById('extractedUnitsWrap');
+        wrap.replaceChildren();
+        (data.units || []).forEach((u) => {
+          const box = document.createElement('div');
+          box.className = 'unit-box';
+          const lbl = document.createElement('label');
+          lbl.style.display = 'flex';
+          lbl.style.gap = '10px';
+          lbl.style.cursor = 'pointer';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'syl-unit-cb';
+          cb.value = u.unitName;
+          cb.checked = true;
+          const info = document.createElement('div');
+          const strong = document.createElement('strong');
+          strong.textContent = u.unitName;
+          const topicsP = document.createElement('p');
+          topicsP.style.fontSize = '0.84rem';
+          topicsP.style.color = '#4B5563';
+          topicsP.textContent = `Topics: ${(u.topics || []).join(', ')}`;
+          info.append(strong, topicsP);
+          lbl.append(cb, info);
+          box.appendChild(lbl);
+          wrap.appendChild(box);
+        });
+        document.getElementById('syllabusStep2').style.display = 'block';
+        if (!document.getElementById('qSubject').value) document.getElementById('qSubject').value = subject;
+        if (!document.getElementById('qTitle').value) document.getElementById('qTitle').value = `${subject} Syllabus Assessment`;
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'flex';
+      } finally {
+        this.disabled = false;
+        this.innerHTML = orig;
+      }
+    });
+
+    // Syllabus Quiz Generation
+    document.getElementById('generateSyllabusQuizBtn')?.addEventListener('click', async function () {
+      const alertBox = document.getElementById('sylAlert');
+      alertBox.style.display = 'none';
+      const selectedTopics = Array.from(document.querySelectorAll('.syl-unit-cb:checked')).map(c => c.value);
+      if (selectedTopics.length === 0) {
+        alertBox.textContent = 'Select at least one extracted unit.';
+        alertBox.style.display = 'flex';
+        return;
+      }
+      this.disabled = true;
+      const orig = this.innerHTML;
+      this.innerHTML = '<span class="ls-spinner"></span> Generating Grounded Quiz...';
+      try {
+        const res = await fetch('/admin/quizzes/syllabus-generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+          body: JSON.stringify({
+            selectedTopics,
+            count: document.getElementById('sylCount').value,
+            difficulty: document.getElementById('sylDifficulty').value,
+            educationLevel: document.getElementById('sylLevel').value.trim(),
+            marksPerQuestion: document.getElementById('sylMarks').value,
+            distributionNote: document.getElementById('sylDist').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Generation failed.');
+        questions = data.questions;
+        renderQuestions();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'flex';
+      } finally {
+        this.disabled = false;
+        this.innerHTML = orig;
+      }
+    });
+
+    // Preview Modal
+    const previewModal = document.getElementById('previewModal');
+    document.getElementById('previewQuizBtn').addEventListener('click', () => {
+      document.getElementById('previewModalTitle').textContent = document.getElementById('qTitle').value || 'Quiz Preview';
+      const body = document.getElementById('previewModalBody');
+      body.replaceChildren();
+      questions.forEach((q, idx) => {
+        const item = document.createElement('div');
+        item.className = 'q-card';
+        const h = document.createElement('strong');
+        h.textContent = `Q${idx + 1} (${q.marks} marks): ${q.question || '(Empty question)'}`;
+        const ul = document.createElement('ul');
+        ul.style.margin = '8px 0 6px 20px';
+        (q.options || []).forEach(opt => {
+          const li = document.createElement('li');
+          li.textContent = opt + (opt === q.answer ? ' ✓ (Correct)' : '');
+          ul.appendChild(li);
+        });
+        item.append(h, ul);
+        body.appendChild(item);
+      });
+      previewModal.classList.add('open');
+    });
+    document.getElementById('closePreviewBtn').addEventListener('click', () => previewModal.classList.remove('open'));
+
+    const sidebar = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const mobileBtn = document.getElementById('mobileSidebarBtn');
+    function setOpen(v) { sidebar.classList.toggle('open', v); backdrop.classList.toggle('open', v); mobileBtn.setAttribute('aria-expanded', String(v)); }
+    mobileBtn?.addEventListener('click', () => setOpen(!sidebar.classList.contains('open')));
+    backdrop?.addEventListener('click', () => setOpen(false));
+
+    renderQuestions();
+  </script>
+</body>
+</html>

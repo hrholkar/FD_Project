@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Preparation Hub | LearnSmart</title>
+    <%- include('../partials/head-assets') %>
+</head>
+<body>
+    <%- include('../partials/navbar', { activePage: 'interview' }) %>
+
+    <main class="ls-page-main">
+        <%- include('../partials/interview-subnav', { interviewTab: 'hub' }) %>
+
+        <section class="ls-hero-banner">
+            <div class="ls-hero-flex">
+                <div style="flex:1; min-width:260px;">
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                        <span class="ls-pill ls-pill-purple"><i class="fas fa-user-shield"></i> Private Placement Workspace</span>
+                        <span class="ls-pill ls-pill-white"><i class="fas fa-lock"></i> Invisible to Admins</span>
+                    </div>
+                    <h1 class="ls-hero-title">Interview & Placement Readiness Hub</h1>
+                    <p class="ls-hero-subtitle">Practice technical rounds, live AI mock interviews, HR behavioral answers, coding reviews, resume questions, and custom placement roadmaps in your private workspace.</p>
+                    <div class="ls-hero-actions">
+                        <a href="/interview/mock" class="ls-btn ls-btn-purple"><i class="fas fa-play"></i> Start AI Mock Interview</a>
+                        <a href="/interview/technical" class="ls-btn ls-btn-white"><i class="fas fa-microchip"></i> Technical Q&A</a>
+                        <a href="/interview/roadmap" class="ls-btn ls-btn-white"><i class="fas fa-route"></i> Build Roadmap</a>
+                    </div>
+                </div>
+                <div style="background:#fff; border:2px solid #111827; border-radius:16px; padding:18px 22px; min-width:220px; text-align:center;">
+                    <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#6B7280;">Overall Readiness</div>
+                    <div style="font-family:'Plus Jakarta Sans', sans-serif; font-size:2.4rem; font-weight:800; color:#6420FF; line-height:1.1; margin:6px 0;"><%= overallProgress %>%</div>
+                    <div style="font-size:0.82rem; color:#374151; font-weight:600;"><%= prog.questionsPracticed || 0 %> questions practiced</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ls-stats-grid" style="margin-bottom:24px;">
+            <div class="ls-stat-card">
+                <div class="ls-stat-icon ls-icon-purple"><i class="fas fa-microchip"></i></div>
+                <div>
+                    <div class="ls-stat-num"><%= techScore %>%</div>
+                    <div class="ls-stat-label">Technical Prep (<%= prog.technicalSessionsCount || 0 %> sets)</div>
+                </div>
+            </div>
+            <div class="ls-stat-card">
+                <div class="ls-stat-icon ls-icon-blue"><i class="fas fa-comments"></i></div>
+                <div>
+                    <div class="ls-stat-num"><%= prog.mockInterviewsCompleted || 0 %></div>
+                    <div class="ls-stat-label">Mock Interviews Completed</div>
+                </div>
+            </div>
+            <div class="ls-stat-card">
+                <div class="ls-stat-icon ls-icon-orange"><i class="fas fa-user-tie"></i></div>
+                <div>
+                    <div class="ls-stat-num"><%= hrScore %>%</div>
+                    <div class="ls-stat-label">HR Readiness (<%= prog.hrSessionsCount || 0 %> reviews)</div>
+                </div>
+            </div>
+            <div class="ls-stat-card">
+                <div class="ls-stat-icon ls-icon-green"><i class="fas fa-code"></i></div>
+                <div>
+                    <div class="ls-stat-num"><%= codingScore %>%</div>
+                    <div class="ls-stat-label">Coding Reviews (<%= prog.codingSessionsCount || 0 %>)</div>
+                </div>
+            </div>
+        </section>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px; margin-bottom:24px;">
+            <div class="ls-card">
+                <h2 style="font-size:1.1rem; font-weight:800; margin-bottom:10px;"><i class="fas fa-bullseye" style="color:#6420FF;"></i> Recommended Next Step</h2>
+                <p style="color:#374151; font-size:0.95rem; line-height:1.55; margin-bottom:14px;">
+                    <%= prog.recommendedNext || 'Generate technical interview questions or start an AI mock interview for your target role.' %>
+                </p>
+                <% if (Array.isArray(prog.weakAreas) && prog.weakAreas.length > 0) { %>
+                    <div style="font-size:0.82rem; font-weight:700; color:#6B7280; margin-bottom:6px; text-transform:uppercase;">Focus Areas from Recent Feedback</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        <% prog.weakAreas.forEach(function(area) { %>
+                            <span class="ls-pill ls-pill-orange"><%= area %></span>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div class="ls-card">
+                <h2 style="font-size:1.1rem; font-weight:800; margin-bottom:10px;"><i class="fas fa-file-lines" style="color:#10B981;"></i> Resume &amp; Project Prep</h2>
+                <% if (typeof hasResume !== 'undefined' && hasResume && prog.resumeProfile) { %>
+                    <p style="font-size:0.9rem; color:#374151; margin-bottom:8px;">
+                        Analyzed <strong><%= prog.resumeProfile.fileName %></strong> for <strong><%= prog.resumeProfile.targetRole %></strong>
+                        (<%= (prog.resumeProfile.extractedSkills || []).length %> skills detected).
+                    </p>
+                    <a href="/interview/resume" class="ls-btn ls-btn-white" style="font-size:0.85rem;">View Resume Feedback &amp; Questions</a>
+                <% } else { %>
+                    <p style="color:#6B7280; font-size:0.92rem; margin-bottom:14px;">Upload your PDF/DOCX resume or project notes for ATS checks, skill gap extraction, and tailored deep-dive questions.</p>
+                    <a href="/interview/resume" class="ls-btn ls-btn-purple" style="font-size:0.85rem;">Analyze Resume</a>
+                <% } %>
+            </div>
+
+            <div class="ls-card">
+                <h2 style="font-size:1.1rem; font-weight:800; margin-bottom:10px;"><i class="fas fa-route" style="color:#F97316;"></i> Placement Roadmap Progress</h2>
+                <% if (roadmaps) { %>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong><%= roadmaps.targetRole %></strong>
+                        <span class="ls-pill ls-pill-purple"><%= roadmapPct %>% Complete</span>
+                    </div>
+                    <div style="height:10px; background:#E5E7EB; border-radius:999px; overflow:hidden; margin-bottom:12px;">
+                        <div style="height:100%; width:<%= roadmapPct %>%; background:#6420FF;"></div>
+                    </div>
+                    <a href="/interview/roadmap" class="ls-btn ls-btn-white" style="font-size:0.85rem;">Open Roadmap Checklist</a>
+                <% } else { %>
+                    <p style="color:#6B7280; font-size:0.92rem; margin-bottom:14px;">No placement roadmap generated yet. Build a structured 2 to 8 week plan tailored to your target role.</p>
+                    <a href="/interview/roadmap" class="ls-btn ls-btn-orange" style="font-size:0.85rem;">Generate Placement Roadmap</a>
+                <% } %>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
+            <div class="ls-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <h2 style="font-size:1.1rem; font-weight:800; margin:0;">Recent Mock & HR Sessions</h2>
+                    <a href="/interview/mock" style="font-size:0.85rem; font-weight:700; color:#6420FF; text-decoration:none;">View Mock</a>
+                </div>
+                <% if (!sessions || sessions.length === 0) { %>
+                    <div class="ls-empty-state">
+                        <p>No mock or HR interview sessions yet.</p>
+                        <a href="/interview/mock" class="ls-btn ls-btn-purple" style="margin-top:8px;">Start First Mock Interview</a>
+                    </div>
+                <% } else { %>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        <% sessions.forEach(function(s) { %>
+                            <div style="border:1px solid #E5E7EB; border-radius:12px; padding:12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                                <div>
+                                    <div style="font-weight:700; font-size:0.95rem;"><%= s.targetRole || 'Interview Session' %></div>
+                                    <div style="font-size:0.8rem; color:#6B7280;">
+                                        <%= s.sessionType === 'hr' ? 'HR Evaluation' : 'Mock Technical' %> &bull; <%= new Date(s.createdAt).toLocaleDateString() %>
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <% if (s.finalReport && typeof s.finalReport.overallScore === 'number') { %>
+                                        <span class="ls-pill ls-pill-green"><%= s.finalReport.overallScore %>/100</span>
+                                    <% } else { %>
+                                        <span class="ls-pill ls-pill-yellow"><%= s.status %></span>
+                                    <% } %>
+                                    <% if (s.sessionType === 'mock_technical') { %>
+                                        <a href="/interview/mock/<%= s._id %>" class="ls-btn ls-btn-white" style="padding:6px 10px; font-size:0.8rem;">Open</a>
+                                    <% } %>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div class="ls-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <h2 style="font-size:1.1rem; font-weight:800; margin:0;">Recent Question Sets & Code Reviews</h2>
+                    <a href="/interview/technical" style="font-size:0.85rem; font-weight:700; color:#6420FF; text-decoration:none;">Practice</a>
+                </div>
+                <% if ((!questionSets || questionSets.length === 0) && (!codingSubs || codingSubs.length === 0)) { %>
+                    <div class="ls-empty-state">
+                        <p>No technical question sets or coding reviews saved yet.</p>
+                        <a href="/interview/technical" class="ls-btn ls-btn-white" style="margin-top:8px;">Generate Technical Q&A</a>
+                    </div>
+                <% } else { %>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        <% (questionSets || []).forEach(function(qset) { %>
+                            <div style="border:1px solid #E5E7EB; border-radius:12px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <div style="font-weight:700; font-size:0.93rem;"><%= qset.subject %> &mdash; <%= qset.topic %></div>
+                                    <div style="font-size:0.8rem; color:#6B7280;"><%= (qset.questions || []).length %> questions &bull; <%= qset.difficulty %></div>
+                                </div>
+                                <a href="<%= qset.category === 'resume' ? '/interview/resume' : '/interview/technical' %>" class="ls-btn ls-btn-white" style="padding:6px 10px; font-size:0.8rem;">Review</a>
+                            </div>
+                        <% }) %>
+                        <% (codingSubs || []).forEach(function(sub) { %>
+                            <div style="border:1px solid #E5E7EB; border-radius:12px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <div style="font-weight:700; font-size:0.93rem;"><%= sub.problemTitle %> (<%= sub.language %>)</div>
+                                    <div style="font-size:0.8rem; color:#6B7280;">AI Review: <%= (sub.aiReview && sub.aiReview.verdict) ? sub.aiReview.verdict : 'Reviewed' %></div>
+                                </div>
+                                <a href="/interview/coding" class="ls-btn ls-btn-white" style="padding:6px 10px; font-size:0.8rem;">View</a>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

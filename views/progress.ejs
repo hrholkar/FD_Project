@@ -1,568 +1,414 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Progress Dashboard | LearnSmart</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress Hub | LearnSmart</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <%- include('partials/head-assets.ejs') %>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .topic-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
 
-    <style>
-        :root {
-            --primary: #4361ee;
-            --primary-light: #e8edff;
-            --secondary: #7209b7;
-            --success: #06d6a0;
-            --warning: #ffd166;
-            --danger: #ef476f;
-            --dark: #1e1e2e;
-            --light: #f8f9ff;
-            --gray-100: #f3f4f8;
-            --gray-200: #e2e5ec;
-            --gray-300: #c5cbd7;
-            --gray-600: #6b7280;
-            --gray-800: #374151;
-            --gray-900: #1f2937;
-            --card-shadow: 0 10px 20px rgba(135, 138, 171, 0.1);
-            --hover-shadow: 0 15px 30px rgba(135, 138, 171, 0.2);
-            --border-radius: 16px;
-            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+    .topic-btn {
+      background: var(--ls-white);
+      border: 1.5px solid var(--ls-ink);
+      color: var(--ls-ink);
+      padding: 18px 16px;
+      border-radius: var(--ls-radius-md);
+      cursor: pointer;
+      transition: var(--ls-transition);
+      text-align: left;
+      box-shadow: var(--ls-shadow-sm);
+    }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    .topic-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--ls-purple);
+      box-shadow: 4px 4px 0 var(--ls-ink);
+    }
 
-        body {
-            font-family: var(--font-family);
-            background: linear-gradient(135deg, #f5f7ff 0%, #f0f4ff 100%);
-            color: var(--gray-800);
-            line-height: 1.6;
-            min-height: 100vh;
-        }
+    .topic-btn.active {
+      background: var(--ls-purple);
+      color: var(--ls-white);
+      border-color: var(--ls-ink);
+      box-shadow: 4px 4px 0 var(--ls-ink);
+    }
 
-        /* Navigation - Consistent with other pages */
-        .navbar {
-            background: white;
-            box-shadow: 0 4px 12px rgba(135, 138, 171, 0.12);
-            padding: 0.8rem 1.5rem;
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .navbar-brand {
-            display: flex; align-items: center; gap: 12px; text-decoration: none;
-        }
-        .logo {
-            width: 40px; height: 40px; background: var(--primary); border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            color: white; font-weight: 700; font-size: 20px; flex-shrink: 0;
-        }
-        .brand-text {
-            font-size: 22px; font-weight: 700; color: var(--dark);
-        }
-        .navbar-nav {
-            display: flex; align-items: center; gap: 8px;
-        }
-        .nav-link {
-            padding: 10px 16px; border-radius: 10px; text-decoration: none;
-            color: var(--gray-800); font-weight: 500; transition: all 0.3s ease;
-            display: flex; align-items: center; gap: 8px;
-        }
-        .nav-link:hover, .nav-link.active {
-            background: var(--primary-light); color: var(--primary);
-        }
-        .nav-link.active { font-weight: 600; }
-        .nav-link i { font-size: 18px; }
-        .navbar-actions {
-            display: flex; align-items: center; gap: 12px;
-        }
-        .btn {
-            padding: 10px 20px; border-radius: 10px; font-weight: 500;
-            cursor: pointer; transition: all 0.3s ease; text-decoration: none;
-            display: inline-flex; align-items: center; gap: 8px; border: none; font-size: 14px;
-        }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-primary:hover { background: #3550d4; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(67, 97, 238, 0.3); }
-        .btn-danger { background: var(--danger); color: white; }
-        .btn-danger:hover { background: #e53665; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(239, 71, 111, 0.3); }
-        .mobile-toggle { display: none; background: none; border: none; font-size: 24px; cursor: pointer; color: var(--dark); }
+    .topic-btn-title {
+      font-family: var(--ls-font-display);
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
 
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 2.5rem 2rem;
-        }
+    .topic-btn-subtitle {
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0.82;
+    }
 
-        .header {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
-        .header h1 {
-            font-size: clamp(2.25rem, 4vw, 3rem);
-            font-weight: 800;
-            color: var(--dark);
-            margin-bottom: 0.5rem;
-        }
-        .header p {
-            color: var(--gray-600);
-            font-size: 1.125rem;
-            max-width: 600px;
-            margin: 0 auto;
-        }
+    .chart-card {
+      background: var(--ls-white);
+      border: 1.5px solid var(--ls-ink);
+      border-radius: var(--ls-radius-lg);
+      padding: 24px;
+      box-shadow: var(--ls-shadow-card);
+    }
 
-        /* Topic Navigation */
-        .topic-buttons {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 3rem;
-        }
-        .topic-btn {
-            background: white;
-            border: 1px solid var(--gray-200);
-            color: var(--gray-800);
-            padding: 1.5rem;
-            border-radius: var(--border-radius);
-            cursor: pointer;
-            transition: var(--transition);
-            text-align: center;
-            font-weight: 600;
-            box-shadow: var(--card-shadow);
-        }
-        .topic-btn:hover {
-            border-color: var(--primary);
-            transform: translateY(-5px);
-            box-shadow: var(--hover-shadow);
-        }
-        .topic-btn.active {
-            background: var(--primary);
-            border-color: var(--primary);
-            color: white;
-            transform: translateY(-5px);
-            box-shadow: 0 10px 25px rgba(67, 97, 238, 0.3);
-        }
-        .topic-btn-title {
-            font-size: 1.1rem;
-            margin-bottom: 0.25rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-        }
-        .topic-btn-subtitle {
-            font-size: 0.9rem;
-            font-weight: 400;
-            opacity: 0.7;
-        }
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid var(--ls-border-soft);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
 
-        /* Statistics Grid */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 3rem;
-        }
-        .stat-card {
-            background: white;
-            padding: 1.5rem;
-            border-radius: var(--border-radius);
-            border: 1px solid var(--gray-200);
-            box-shadow: var(--card-shadow);
-            transition: var(--transition);
-        }
-        .stat-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 1rem;
-        }
-        .stat-icon {
-            width: 48px; height: 48px; border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.5rem; color: white;
-        }
-        .stat-icon.attempts { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
-        .stat-icon.best { background: linear-gradient(135deg, var(--success), #059669); }
-        .stat-icon.average { background: linear-gradient(135deg, var(--warning), #d97706); }
-        .stat-icon.improvement { background: linear-gradient(135deg, var(--secondary), #6d28d9); }
+    .chart-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
 
-        .stat-value {
-            font-size: 2.25rem; font-weight: 700; color: var(--gray-900);
-            line-height: 1; margin-bottom: 0.25rem;
-        }
-        .stat-label {
-            color: var(--gray-600); font-size: 0.9rem; font-weight: 500;
-        }
+    .chart-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
-        /* Chart Section */
-        .chart-section {
-            background: white;
-            padding: 2rem;
-            border-radius: var(--border-radius);
-            border: 1px solid var(--gray-200);
-            box-shadow: var(--card-shadow);
-        }
-        .chart-header {
-            display: flex; align-items: center; justify-content: space-between;
-            margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;
-        }
-        .chart-title {
-            font-size: 1.5rem; font-weight: 600; color: var(--dark);
-        }
-        .chart-controls {
-            display: flex; gap: 0.5rem; flex-wrap: wrap;
-        }
-        .chart-control-btn {
-            background: var(--gray-100); border: 1px solid var(--gray-200);
-            color: var(--gray-800); padding: 0.5rem 1rem; border-radius: 8px;
-            cursor: pointer; transition: var(--transition); font-size: 0.9rem;
-            font-weight: 500;
-        }
-        .chart-control-btn:hover {
-            background: var(--gray-200); border-color: var(--gray-300);
-        }
-        .chart-control-btn.active {
-            background: var(--primary); border-color: var(--primary);
-            color: white; box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
-        }
-        .chart-container {
-            position: relative; height: 400px; width: 100%;
-        }
+    .chart-control-btn {
+      background: var(--ls-white);
+      border: 1.5px solid var(--ls-ink);
+      color: var(--ls-ink);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: var(--ls-font-display);
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: var(--ls-transition);
+    }
 
-        /* No Data State */
-        .no-data {
-            text-align: center; padding: 4rem 2rem; background: white;
-            border-radius: var(--border-radius); border: 2px dashed var(--gray-200);
-        }
-        .no-data-icon { font-size: 4rem; color: var(--gray-300); margin-bottom: 1.5rem; }
-        .no-data h2 { font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--dark); }
-        .no-data p { color: var(--gray-600); font-size: 1.1rem; }
+    .chart-control-btn:hover {
+      background: var(--ls-surface);
+    }
 
-        /* Toast notification */
-        .toast {
-            position: fixed; bottom: 20px; right: 20px; background: var(--dark);
-            color: white; padding: 12px 20px; border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); z-index: 10000;
-            display: flex; align-items: center; gap: 10px;
-            opacity: 0; transform: translateY(20px); transition: all 0.3s ease;
-        }
-        .toast.show { opacity: 1; transform: translateY(0); }
-        .toast.success { background: var(--success); }
-        .toast.error { background: var(--danger); }
-        .toast.warning { background: var(--warning); }
-        .toast.info { background: var(--primary); }
+    .chart-control-btn.active {
+      background: var(--ls-purple);
+      color: var(--ls-white);
+    }
 
-        /* Animations */
-        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
-        .slide-up { animation: slideUp 0.6s ease-out forwards; opacity: 0; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        
-        <% if (testScores && testScores.length > 0) { %>
-            <% testScores.forEach((_, index) => { %>
-                .topic-btn:nth-child(<%= index + 1 %>) { animation-delay: <%= index * 0.05 %>s; }
-            <% }) %>
-        <% } %>
-        .stat-card:nth-child(1) { animation-delay: 0.1s; }
-        .stat-card:nth-child(2) { animation-delay: 0.2s; }
-        .stat-card:nth-child(3) { animation-delay: 0.3s; }
-        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+    .chart-container {
+      position: relative;
+      height: 380px;
+      width: 100%;
+    }
 
-        /* Responsive Design */
-        @media (max-width: 992px) {
-            .navbar-nav, .navbar-actions { display: none; }
-            .mobile-toggle { display: block; }
-            .navbar-nav.active {
-                display: flex; position: absolute; top: 100%; left: 0; right: 0;
-                background: white; flex-direction: column; padding: 1rem;
-                box-shadow: 0 10px 20px rgba(135, 138, 171, 0.15);
-                border-top: 1px solid var(--gray-200);
-            }
-        }
-        @media (max-width: 768px) {
-            .container { padding: 2rem 1rem; }
-            .chart-header { flex-direction: column; align-items: flex-start; }
-            .chart-container { height: 300px; }
-        }
-    </style>
+    @media (max-width: 768px) {
+      .chart-container {
+        height: 280px;
+      }
+    }
+  </style>
 </head>
 <body>
-    <nav class="navbar">
-        <a href="/" class="navbar-brand">
-            <div class="logo">LS</div>
-            <span class="brand-text">LearnSmart</span>
+  <%- include('partials/navbar.ejs', { activePage: 'progress' }) %>
+
+  <main class="ls-page-main">
+    <section class="ls-hero-banner" aria-label="Progress Hub Hero">
+      <div class="ls-hero-flex">
+        <div>
+          <span class="ls-pill ls-pill-purple"><i class="fas fa-chart-line"></i> Topic Progress</span>
+          <h1 class="ls-hero-title">Your Progress Hub</h1>
+          <p class="ls-hero-subtitle">Select a subject below to inspect attempts, best scores, average accuracy, and trend charts.</p>
+        </div>
+        <a href="/quiz" class="ls-btn ls-btn-purple">
+          <i class="fas fa-bolt"></i> Take New Quiz
         </a>
-        <div class="navbar-nav" id="navbarNavDesktop">
-            <a href="/dashboard" class="nav-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-            <a href="/progress" class="nav-link active"><i class="fas fa-chart-line"></i> Progress</a>
-            <a href="/notes" class="nav-link"><i class="fas fa-sticky-note"></i> Notes</a>
-            <a href="/todo" class="nav-link"><i class="fas fa-tasks"></i> To-Do</a>
+      </div>
+    </section>
+
+    <% if (testScores && testScores.length > 0) { %>
+      <section aria-label="Topics">
+        <div class="topic-buttons" id="topicButtons">
+          <% testScores.forEach((topicData, index) => { %>
+            <button type="button" class="topic-btn" data-topic="<%= topicData.topic %>" data-index="<%= index %>">
+              <div class="topic-btn-title">
+                <i class="fas fa-layer-group"></i>
+                <span><%= topicData.topic %></span>
+              </div>
+              <div class="topic-btn-subtitle">
+                <%= topicData.scores.length %> attempt<%= topicData.scores.length !== 1 ? 's' : '' %>
+              </div>
+            </button>
+          <% }) %>
         </div>
-        <div class="navbar-actions">
-            <a href="/logout" class="btn btn-danger"><i class="fas fa-sign-out-alt"></i> Logout</a>
-        </div>
-        <button class="mobile-toggle" id="mobileToggle">
-            <i class="fas fa-bars"></i>
-        </button>
-    </nav>
-     <div class="navbar-nav" id="navbarNavMobile" style="display:none;">
-            <a href="/dashboard" class="nav-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-            <a href="/progress" class="nav-link active"><i class="fas fa-chart-line"></i> Progress</a>
-            <a href="/notes" class="nav-link"><i class="fas fa-sticky-note"></i> Notes</a>
-            <a href="/todo" class="nav-link"><i class="fas fa-tasks"></i> To-Do</a>
-            <a href="/logout" class="nav-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
-    </div>
+      </section>
 
-    <div class="container">
-        <header class="header fade-in">
-            <h1>Your Progress Hub</h1>
-            <p>Track your learning journey and see your improvement over time.</p>
-        </header>
-
-        <% if (testScores && testScores.length > 0) { %>
-            <section class="topic-navigation">
-                <div class="topic-buttons" id="topicButtons">
-                    <% testScores.forEach((topicData, index) => { %>
-                        <button class="topic-btn slide-up" id="btn-<%= topicData.topic %>" onclick="showChart('<%= topicData.topic %>')">
-                            <div class="topic-btn-title">
-                                <i class="fas fa-atom"></i>
-                                <span><%= topicData.topic %></span>
-                            </div>
-                            <div class="topic-btn-subtitle">
-                                <%= topicData.scores.length %> attempt<%= topicData.scores.length !== 1 ? 's' : '' %>
-                            </div>
-                        </button>
-                    <% }) %>
-                </div>
-            </section>
-
-            <section class="stats-grid" id="statsContainer" style="display: none;">
-                <div class="stat-card">
-                    <div class="stat-header"><div class="stat-icon attempts"><i class="fas fa-list-check"></i></div></div>
-                    <div class="stat-value" id="totalAttempts">0</div>
-                    <div class="stat-label">Total Attempts</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-header"><div class="stat-icon best"><i class="fas fa-trophy"></i></div></div>
-                    <div class="stat-value" id="bestScore">0</div>
-                    <div class="stat-label">Best Score</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-header"><div class="stat-icon average"><i class="fas fa-calculator"></i></div></div>
-                    <div class="stat-value" id="avgScore">0</div>
-                    <div class="stat-label">Average Score</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-header"><div class="stat-icon improvement"><i class="fas fa-chart-line"></i></div></div>
-                    <div class="stat-value" id="improvement">0</div>
-                    <div class="stat-label">Improvement</div>
-                </div>
-            </section>
-
-            <section class="chart-section" id="chartSection" style="display: none;">
-                <div class="chart-header">
-                    <h2 class="chart-title" id="chartTitle">Select a topic to see your progress</h2>
-                    <div class="chart-controls">
-                        <button class="chart-control-btn active" onclick="toggleChartType(this, 'line')"><i class="fas fa-chart-line"></i> Line</button>
-                        <button class="chart-control-btn" onclick="toggleChartType(this, 'bar')"><i class="fas fa-chart-bar"></i> Bar</button>
-                        <button class="chart-control-btn" onclick="exportChart()"><i class="fas fa-download"></i> Export</button>
-                    </div>
-                </div>
-                <div class="chart-container">
-                    <canvas id="scoreChart"></canvas>
-                </div>
-            </section>
-
-        <% } else { %>
-            <div class="no-data fade-in">
-                <div class="no-data-icon"><i class="fas fa-layer-group"></i></div>
-                <h2>No Progress Data Available</h2>
-                <p>Complete some quizzes to start tracking your performance and growth.</p>
+      <section class="ls-stats-grid" id="statsContainer" style="display: none;" aria-label="Selected topic metrics">
+        <div class="ls-stat-card">
+          <div class="ls-stat-left">
+            <div class="ls-stat-icon ls-icon-blue"><i class="fas fa-list-check"></i></div>
+            <div>
+              <div class="ls-stat-value" id="totalAttempts">0</div>
+              <div class="ls-stat-label">Total Attempts</div>
             </div>
-        <% } %>
-    </div>
-    
-    <div id="toast" class="toast">
-        <i id="toast-icon" class="fas fa-info-circle"></i>
-        <span id="toast-message"></span>
-    </div>
+          </div>
+          <span class="ls-stat-tag">Count</span>
+        </div>
 
-    <script>
-        const testScoresData = <%- JSON.stringify(testScores) %>;
-        let chartInstance;
-        let currentChartType = 'line';
-        let currentTopic = '';
+        <div class="ls-stat-card highlight-purple">
+          <div class="ls-stat-left">
+            <div class="ls-stat-icon ls-icon-purple"><i class="fas fa-trophy"></i></div>
+            <div>
+              <div class="ls-stat-value" id="bestScore">0</div>
+              <div class="ls-stat-label">Best Score</div>
+            </div>
+          </div>
+          <span class="ls-stat-tag">Peak</span>
+        </div>
 
-        function updateStats(topic) {
-            const topicData = testScoresData.find(t => t.topic === topic);
-            if (!topicData || topicData.scores.length === 0) return;
+        <div class="ls-stat-card">
+          <div class="ls-stat-left">
+            <div class="ls-stat-icon ls-icon-orange"><i class="fas fa-calculator"></i></div>
+            <div>
+              <div class="ls-stat-value" id="avgScore">0</div>
+              <div class="ls-stat-label">Average Score</div>
+            </div>
+          </div>
+          <span class="ls-stat-tag">Mean</span>
+        </div>
 
-            const scores = topicData.scores;
-            const totalAttempts = scores.length;
-            const bestScore = Math.max(...scores);
-            const avgScore = scores.reduce((sum, score) => sum + score, 0) / scores.length;
-            const improvement = scores.length > 1 ? (scores[scores.length - 1] - scores[0]) : 0;
-            
-            document.getElementById('totalAttempts').textContent = totalAttempts;
-            document.getElementById('bestScore').textContent = `${bestScore}`;
-            document.getElementById('avgScore').textContent = `${avgScore.toFixed(1)}`;
-            
-            const improvementEl = document.getElementById('improvement');
-            if (improvement > 0) {
-                improvementEl.textContent = `+${improvement.toFixed(1)}`;
-                improvementEl.style.color = 'var(--success)';
-            } else if (improvement < 0) {
-                improvementEl.textContent = `${improvement.toFixed(1)}`;
-                improvementEl.style.color = 'var(--danger)';
-            } else {
-                improvementEl.textContent = '0';
-                improvementEl.style.color = 'var(--gray-600)';
+        <div class="ls-stat-card">
+          <div class="ls-stat-left">
+            <div class="ls-stat-icon ls-icon-green"><i class="fas fa-chart-line"></i></div>
+            <div>
+              <div class="ls-stat-value" id="improvement">0</div>
+              <div class="ls-stat-label">Improvement</div>
+            </div>
+          </div>
+          <span class="ls-stat-tag">Delta</span>
+        </div>
+      </section>
+
+      <section class="chart-card" id="chartSection" style="display: none;" aria-label="Score chart">
+        <div class="chart-header">
+          <h2 class="chart-title" id="chartTitle">Select a topic to see your progress</h2>
+          <div class="chart-controls">
+            <button type="button" class="chart-control-btn active" onclick="toggleChartType(this, 'line')">
+              <i class="fas fa-chart-line"></i> Line
+            </button>
+            <button type="button" class="chart-control-btn" onclick="toggleChartType(this, 'bar')">
+              <i class="fas fa-chart-bar"></i> Bar
+            </button>
+            <button type="button" class="chart-control-btn" onclick="exportChart()">
+              <i class="fas fa-download"></i> Export
+            </button>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="scoreChart"></canvas>
+        </div>
+      </section>
+    <% } else { %>
+      <div class="ls-empty-state">
+        <i class="fas fa-layer-group"></i>
+        <h2 style="font-size: 1.5rem; margin-bottom: 8px;">No Progress Data Available</h2>
+        <p style="color: var(--ls-muted); margin-bottom: 20px;">Complete a quiz to start tracking your score progression over time.</p>
+        <a href="/quiz" class="ls-btn ls-btn-purple">
+          <i class="fas fa-play-circle"></i> Take a Quiz
+        </a>
+      </div>
+    <% } %>
+  </main>
+
+  <div id="toast" class="ls-toast" role="status" aria-live="polite">
+    <i id="toast-icon" class="fas fa-info-circle"></i>
+    <span id="toast-message"></span>
+  </div>
+
+  <script>
+    const testScoresData = <%- JSON.stringify(Array.isArray(testScores) ? testScores : []).replace(/</g, '\\u003c') %>;
+    let chartInstance;
+    let currentChartType = 'line';
+    let currentTopic = '';
+
+    function updateStats(topic) {
+      const topicData = testScoresData.find(t => t.topic === topic);
+      if (!topicData || !Array.isArray(topicData.scores) || topicData.scores.length === 0) {
+        document.getElementById('statsContainer').style.display = 'none';
+        return false;
+      }
+
+      const scores = topicData.scores;
+      const totalAttempts = scores.length;
+      const bestScore = Math.max(...scores);
+      const avgScore = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+      const improvement = scores.length > 1 ? (scores[scores.length - 1] - scores[0]) : 0;
+
+      document.getElementById('totalAttempts').textContent = totalAttempts;
+      document.getElementById('bestScore').textContent = `${bestScore}`;
+      document.getElementById('avgScore').textContent = `${avgScore.toFixed(1)}`;
+
+      const improvementEl = document.getElementById('improvement');
+      if (improvement > 0) {
+        improvementEl.textContent = `+${improvement.toFixed(1)}`;
+        improvementEl.style.color = '#059669';
+      } else if (improvement < 0) {
+        improvementEl.textContent = `${improvement.toFixed(1)}`;
+        improvementEl.style.color = '#DC2626';
+      } else {
+        improvementEl.textContent = '0';
+        improvementEl.style.color = '#4B5563';
+      }
+
+      document.getElementById('statsContainer').style.display = 'grid';
+      return true;
+    }
+
+    function createChart(topic, type) {
+      const topicData = testScoresData.find(t => t.topic === topic);
+      if (!topicData || !Array.isArray(topicData.scores) || topicData.scores.length === 0) return;
+
+      const scores = topicData.scores;
+      const labels = scores.map((_, i) => `Attempt ${i + 1}`);
+      const ctx = document.getElementById('scoreChart').getContext('2d');
+      const maxRawScore = Math.max(...scores);
+      const yAxisMax = maxRawScore > 5 ? Math.max(10, maxRawScore) : 5;
+
+      if (chartInstance) chartInstance.destroy();
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, 380);
+      gradient.addColorStop(0, 'rgba(100, 32, 255, 0.35)');
+      gradient.addColorStop(1, 'rgba(100, 32, 255, 0.02)');
+
+      chartInstance = new Chart(ctx, {
+        type: type,
+        data: {
+          labels: labels,
+          datasets: [{
+            label: `${topic} Score (out of ${yAxisMax})`,
+            data: scores,
+            borderColor: '#6420FF',
+            backgroundColor: type === 'line' ? gradient : '#6420FF',
+            fill: type === 'line',
+            tension: 0.35,
+            pointRadius: 5,
+            pointHoverRadius: 8,
+            pointBackgroundColor: '#6420FF',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 2,
+            borderWidth: 2.5,
+            borderRadius: type === 'bar' ? 8 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { intersect: false, mode: 'index' },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#12131A',
+              titleFont: { size: 13, weight: 'bold', family: 'Plus Jakarta Sans' },
+              bodyFont: { size: 12, family: 'Inter' },
+              padding: 12,
+              cornerRadius: 8,
+              displayColors: false,
+              callbacks: {
+                label: (context) => `Score: ${context.parsed.y} / ${yAxisMax}`
+              }
             }
-
-            const statsContainer = document.getElementById('statsContainer');
-            statsContainer.style.display = 'grid';
-            statsContainer.querySelectorAll('.stat-card').forEach(card => {
-                card.classList.remove('slide-up');
-                void card.offsetWidth; // Trigger reflow to restart animation
-                card.classList.add('slide-up');
-            });
-        }
-
-        function createChart(topic, type) {
-            const topicData = testScoresData.find(t => t.topic === topic);
-            if (!topicData) return;
-
-            const scores = topicData.scores;
-            const labels = scores.map((_, i) => `Attempt ${i + 1}`);
-            const ctx = document.getElementById("scoreChart").getContext("2d");
-
-            if (chartInstance) chartInstance.destroy();
-
-            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-            gradient.addColorStop(0, 'rgba(67, 97, 238, 0.5)');
-            gradient.addColorStop(1, 'rgba(67, 97, 238, 0)');
-
-            chartInstance = new Chart(ctx, {
-                type: type,
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: `${topic} Scores`,
-                        data: scores,
-                        borderColor: "var(--primary)",
-                        backgroundColor: type === 'line' ? gradient : 'rgba(67, 97, 238, 0.7)',
-                        fill: type === 'line',
-                        tension: 0.4,
-                        pointRadius: 5,
-                        pointHoverRadius: 8,
-                        pointBackgroundColor: "var(--primary)",
-                        pointBorderColor: "#ffffff",
-                        pointBorderWidth: 2,
-                        borderWidth: 2.5,
-                        borderRadius: type === 'bar' ? 6 : 0,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { intersect: false, mode: 'index' },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(30, 41, 59, 0.9)',
-                            titleFont: { size: 14, weight: 'bold', family: 'Inter' },
-                            bodyFont: { size: 12, family: 'Inter' },
-                            padding: 12,
-                            cornerRadius: 8,
-                            displayColors: false,
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            max: Math.max(10, Math.max(...scores) + 2),
-                            grid: { color: 'rgba(226, 232, 240, 0.7)' },
-                            ticks: { color: 'var(--gray-600)' }
-                        },
-                        x: {
-                            grid: { display: false },
-                            ticks: { color: 'var(--gray-600)' }
-                        }
-                    }
-                }
-            });
-        }
-
-        function showChart(topic) {
-            currentTopic = topic;
-            document.querySelectorAll('.topic-btn').forEach(btn => btn.classList.remove('active'));
-            document.getElementById(`btn-${topic}`).classList.add('active');
-            updateStats(topic);
-            document.getElementById('chartTitle').textContent = `${topic} Progress Chart`;
-            const chartSection = document.getElementById('chartSection');
-            chartSection.style.display = 'block';
-            chartSection.classList.remove('slide-up');
-            void chartSection.offsetWidth;
-            chartSection.classList.add('slide-up');
-            createChart(topic, currentChartType);
-        }
-
-        function toggleChartType(button, type) {
-            currentChartType = type;
-            document.querySelectorAll('.chart-control-btn').forEach(btn => btn.classList.remove('active'));
-            button.classList.add('active');
-            if (currentTopic) {
-                createChart(currentTopic, type);
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: yAxisMax,
+              grid: { color: '#F3F4F6' },
+              ticks: { color: '#4B5563', stepSize: 1 }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#4B5563' }
             }
+          }
         }
+      });
+    }
 
-        function exportChart() {
-            if (chartInstance) {
-                const link = document.createElement('a');
-                const safeTopic = currentTopic.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-                link.download = `LearnSmart-Progress-${safeTopic}.png`;
-                link.href = chartInstance.toBase64Image();
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                showToast('Chart exported successfully!', 'success');
-            } else {
-                showToast('Please select a topic to export its chart.', 'warning');
-            }
-        }
+    function showChart(topic, activeBtn) {
+      currentTopic = topic;
+      document.querySelectorAll('.topic-btn').forEach(btn => btn.classList.remove('active'));
+      if (activeBtn) activeBtn.classList.add('active');
+      const hasScores = updateStats(topic);
+      if (!hasScores) {
+        document.getElementById('chartSection').style.display = 'none';
+        showToast('No attempts recorded for this topic yet.', 'warning');
+        return;
+      }
+      document.getElementById('chartTitle').textContent = `${topic} Progress Chart`;
+      document.getElementById('chartSection').style.display = 'block';
+      createChart(topic, currentChartType);
+    }
 
-        function showToast(message, type = 'info') {
-            const toast = document.getElementById('toast');
-            const toastMessage = document.getElementById('toast-message');
-            const toastIcon = document.getElementById('toast-icon');
-            
-            toastMessage.textContent = message;
-            toast.className = 'toast'; // Reset
-            toast.classList.add(type, 'show');
-            
-            const icons = { success: 'fa-check-circle', error: 'fa-times-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
-            toastIcon.className = `fas ${icons[type]}`;
-            
-            setTimeout(() => toast.classList.remove('show'), 3000);
-        }
+    function toggleChartType(button, type) {
+      currentChartType = type;
+      document.querySelectorAll('.chart-control-btn').forEach(btn => btn.classList.remove('active'));
+      button.classList.add('active');
+      if (currentTopic) createChart(currentTopic, type);
+    }
 
-        document.getElementById('mobileToggle').addEventListener('click', function() {
-            const nav = document.getElementById('navbarNavMobile');
-            nav.style.display = nav.style.display === 'none' ? 'flex' : 'none';
-            nav.classList.toggle('active');
-        });
+    function exportChart() {
+      if (chartInstance) {
+        const link = document.createElement('a');
+        const safeTopic = currentTopic.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        link.download = `LearnSmart-Progress-${safeTopic}.png`;
+        link.href = chartInstance.toBase64Image();
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Chart exported successfully!', 'success');
+      } else {
+        showToast('Please select a topic to export its chart.', 'warning');
+      }
+    }
 
-    </script>
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toast-message');
+      const toastIcon = document.getElementById('toast-icon');
+      toastMessage.textContent = message;
+      toast.className = 'ls-toast';
+      toast.classList.add(type, 'show');
+      const icons = { success: 'fa-check-circle', error: 'fa-times-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
+      toastIcon.className = `fas ${icons[type]}`;
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const topicBtns = document.querySelectorAll('.topic-btn');
+      topicBtns.forEach((btn) => {
+        btn.addEventListener('click', () => showChart(btn.dataset.topic, btn));
+      });
+      const firstWithScores = Array.from(topicBtns).find((btn) => {
+        const entry = testScoresData.find(t => t.topic === btn.dataset.topic);
+        return entry && Array.isArray(entry.scores) && entry.scores.length > 0;
+      });
+      if (firstWithScores) showChart(firstWithScores.dataset.topic, firstWithScores);
+    });
+  </script>
 </body>
 </html>

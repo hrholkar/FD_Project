@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assessment Result: <%= quiz.title %> | LearnSmart</title>
+  <%- include('../partials/head-assets.ejs') %>
+</head>
+<body>
+  <%- include('../partials/navbar.ejs', { activePage: 'assigned' }) %>
+
+  <main class="ls-page-main">
+    <div style="max-width: 900px; margin: 0 auto;">
+      <section class="ls-hero-banner">
+        <div class="ls-hero-flex">
+          <div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <span class="ls-pill ls-pill-purple"><i class="fas fa-university"></i> Institutional Assessment Result</span>
+              <span class="ls-pill <%= attempt.passed ? 'ls-pill-white' : 'ls-pill-orange' %>"><%= attempt.passed ? 'PASSED' : 'NEEDS IMPROVEMENT' %></span>
+            </div>
+            <h1 class="ls-hero-title"><%= quiz.title %></h1>
+            <p class="ls-hero-subtitle"><%= quiz.subject %> • Attempt #<%= attempt.attemptNumber %> submitted <%= (typeof submittedDisplay !== 'undefined' && submittedDisplay) ? submittedDisplay : (attempt.submittedAt ? new Date(attempt.submittedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '') %></p>
+          </div>
+          <a href="/assigned-quizzes" class="ls-btn ls-btn-white"><i class="fas fa-arrow-left"></i> Assigned Quizzes</a>
+        </div>
+      </section>
+
+      <section class="ls-stats-grid">
+        <div class="ls-stat-card highlight-purple"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-purple"><i class="fas fa-star"></i></div><div><div class="ls-stat-value"><%= attempt.marksObtained %> / <%= attempt.totalMarks %></div><div class="ls-stat-label">Marks Obtained</div></div></div></div>
+        <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-blue"><i class="fas fa-bullseye"></i></div><div><div class="ls-stat-value"><%= attempt.percentage %>%</div><div class="ls-stat-label">Percentage</div></div></div></div>
+        <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon <%= attempt.passed ? 'ls-icon-green' : 'ls-icon-red' %>"><i class="fas <%= attempt.passed ? 'fa-check-circle' : 'fa-times-circle' %>"></i></div><div><div class="ls-stat-value"><%= attempt.passed ? 'PASS' : 'FAIL' %></div><div class="ls-stat-label">Pass Threshold: <%= quiz.passingPercentage %>%</div></div></div></div>
+      </section>
+
+      <% if (topicBreakdown && topicBreakdown.length > 0) { %>
+        <section class="ls-card" style="margin-bottom: 20px;">
+          <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 12px;">Topic-Wise Performance</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+            <% topicBreakdown.forEach(tb => { %>
+              <div style="background: var(--ls-surface); border: 1.5px solid var(--ls-ink); border-radius: 12px; padding: 12px 14px;">
+                <strong><%= tb.topic %></strong>
+                <div style="font-size: 0.9rem; color: var(--ls-muted); margin-top: 4px;"><%= tb.correct %>/<%= tb.count %> correct • <%= tb.pct %>%</div>
+              </div>
+            <% }) %>
+          </div>
+        </section>
+      <% } %>
+
+      <% if (showFeedback) { %>
+        <section class="ls-card">
+          <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 14px;">Question-by-Question Review</h2>
+          <% (attempt.answers || []).forEach((ans, idx) => { %>
+            <article style="padding: 16px; border: 1.5px solid var(--ls-ink); border-left: 5px solid <%= ans.isCorrect ? '#10B981' : '#EF4444' %>; border-radius: 12px; margin-bottom: 12px; background: var(--ls-surface);">
+              <div style="font-weight: 800; margin-bottom: 8px;">Q<%= idx + 1 %> (<%= ans.marksAwarded %>/<%= ans.maxMarks %>m): <%= ans.question %></div>
+              <div style="font-size: 0.9rem; font-weight: 600; color: <%= ans.isCorrect ? '#065F46' : '#991B1B' %>;">
+                Your Answer: <%= ans.selectedAnswer || '(No answer selected)' %>
+              </div>
+              <% if (!ans.isCorrect) { %>
+                <div style="font-size: 0.9rem; font-weight: 600; color: #065F46; margin-top: 4px;">
+                  Correct Answer: <%= ans.correctAnswer %>
+                </div>
+              <% } %>
+              <% if (ans.explanation) { %>
+                <div style="font-size: 0.86rem; color: var(--ls-muted); margin-top: 6px;"><strong>Explanation:</strong> <%= ans.explanation %></div>
+              <% } %>
+            </article>
+          <% }) %>
+        </section>
+      <% } else { %>
+        <div class="ls-card">
+          <p style="color: var(--ls-muted);">Detailed answer feedback has been disabled by your administrator for this assessment.</p>
+        </div>
+      <% } %>
+    </div>
+  </main>
+</body>
+</html>

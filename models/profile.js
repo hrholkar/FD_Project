@@ -64,5 +64,8 @@ const userSchema = new mongoose.Schema({
   
 });
 
-userSchema.plugin(passportLocalMongoose);
+userSchema.plugin(passportLocalMongoose, {
+  usernameQueryFields: ["email"],
+  usernameCaseInsensitive: true,
+});
 module.exports = mongoose.model("User", userSchema);

@@ -1,0 +1,20 @@
+<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; background:#fff; border:1.5px solid var(--ls-border, #E5E7EB); border-radius:14px; padding:10px 12px;">
+    <%
+        const tabs = [
+            { id: 'hub', label: 'Overview Hub', href: '/interview', icon: 'fas fa-compass' },
+            { id: 'technical', label: 'Technical Q&A', href: '/interview/technical', icon: 'fas fa-microchip' },
+            { id: 'mock', label: 'Mock Interview', href: '/interview/mock', icon: 'fas fa-comments' },
+            { id: 'hr', label: 'HR & Behavioral', href: '/interview/hr', icon: 'fas fa-user-tie' },
+            { id: 'coding', label: 'Coding Review', href: '/interview/coding', icon: 'fas fa-code' },
+            { id: 'resume', label: 'Resume Prep', href: '/interview/resume', icon: 'fas fa-file-lines' },
+            { id: 'roadmap', label: 'Roadmap', href: '/interview/roadmap', icon: 'fas fa-route' }
+        ];
+    %>
+    <% tabs.forEach(function(t) { %>
+        <a href="<%= t.href %>"
+           class="ls-btn <%= (typeof interviewTab !== 'undefined' && interviewTab === t.id) ? 'ls-btn-purple' : 'ls-btn-white' %>"
+           style="font-size:0.85rem; padding:8px 14px; text-decoration:none;">
+            <i class="<%= t.icon %>"></i> <%= t.label %>
+        </a>
+    <% }) %>
+</div>

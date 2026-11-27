@@ -2,403 +2,208 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>📝 To-Do List | LearnSmart</title>
+  <title>To-Do List | LearnSmart</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <%- include('partials/head-assets.ejs') %>
   <style>
-    /* Custom Styles */
-    :root {
-      --primary: #4f46e5;
-      --primary-dark: #4338ca;
-      --primary-light: #e0e7ff;
-      --secondary: #10b981;
-      --text: #1f2937;
-      --text-light: #6b7280;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --border: #e5e7eb;
-    }
-
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg);
-      min-height: 100vh;
-    }
-
-    /* Navbar Styles */
-    .navbar {
-      background: var(--primary);
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-
-    .nav-container {
-      max-width: 1200px;
+    .todo-wrap {
+      max-width: 720px;
       margin: 0 auto;
-      padding: 0 1.5rem;
-      height: 4rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .logo {
-      color: white;
-      font-weight: 600;
-      font-size: 1.25rem;
-      text-decoration: none;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 1.5rem;
-      align-items: center;
-    }
-
-    .nav-link {
-      color: white;
-      text-decoration: none;
-      font-weight: 500;
-      padding: 0.5rem 0;
-      position: relative;
-      transition: opacity 0.2s ease;
-    }
-
-    .nav-link:hover {
-      opacity: 0.9;
-    }
-
-    .nav-link.active {
-      font-weight: 600;
-    }
-
-    .nav-link.active::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 2px;
-      background: white;
-    }
-
-    .mobile-menu-btn {
-      display: none;
-      background: none;
-      border: none;
-      color: white;
-      font-size: 1.5rem;
-      cursor: pointer;
-    }
-
-    /* Main Content */
-    .todo-container {
-      max-width: 32rem;
-      margin: 2rem auto;
-      padding: 0 1rem;
     }
 
     .todo-card {
-      background: var(--card);
-      border-radius: 0.75rem;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-      padding: 2rem;
-      border: 1px solid var(--border);
+      padding: 28px;
     }
 
-    .todo-title {
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 1.5rem;
-      text-align: center;
-      margin-bottom: 1.5rem;
-    }
-
-    /* Form Styles */
     .todo-form {
       display: flex;
-      gap: 0.75rem;
-      margin-bottom: 1.5rem;
+      gap: 10px;
+      margin-bottom: 22px;
     }
 
-    .todo-input {
-      flex: 1;
-      padding: 0.75rem 1rem;
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
-      font-size: 1rem;
-      transition: all 0.2s ease;
-    }
-
-    .todo-input:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-light);
-    }
-
-    .add-btn {
-      background: var(--primary);
-      color: white;
-      padding: 0 1.5rem;
-      border: none;
-      border-radius: 0.5rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .add-btn:hover {
-      background: var(--primary-dark);
-    }
-
-    /* List Styles */
     .todo-list {
       list-style: none;
-      padding: 0;
-      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
     .todo-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 1rem;
-      margin-bottom: 0.75rem;
-      background: var(--bg);
-      border-radius: 0.5rem;
-      transition: all 0.2s ease;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--ls-surface);
+      border: 1.5px solid var(--ls-ink);
+      border-radius: 12px;
+      transition: var(--ls-transition);
     }
 
     .todo-item:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      background: var(--ls-white);
+      box-shadow: 3px 3px 0 var(--ls-ink);
+    }
+
+    .todo-item.completed-item {
+      background: #F3F4F6;
+      border-color: var(--ls-border-mid);
     }
 
     .todo-text {
       flex: 1;
-      margin-right: 1rem;
+      font-weight: 600;
+      color: var(--ls-ink);
       word-break: break-word;
     }
 
     .todo-text.completed {
       text-decoration: line-through;
-      color: var(--text-light);
+      color: var(--ls-subtle);
     }
 
     .todo-actions {
       display: flex;
-      gap: 0.75rem;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
-    .todo-btn {
-      background: none;
-      border: none;
+    .todo-icon-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 9px;
+      border: 1.5px solid var(--ls-ink);
       cursor: pointer;
-      font-size: 1.1rem;
-      transition: transform 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.92rem;
+      transition: var(--ls-transition);
     }
 
-    .todo-btn:hover {
-      transform: scale(1.1);
+    .todo-icon-btn:hover {
+      transform: translateY(-1px);
     }
 
     .complete-btn {
-      color: var(--secondary);
+      background: var(--ls-green-soft);
+      color: #065F46;
+    }
+
+    .complete-btn:hover {
+      background: var(--ls-green);
+      color: var(--ls-white);
     }
 
     .delete-btn {
-      color: #ef4444;
+      background: var(--ls-danger-soft);
+      color: #991B1B;
     }
 
-    .back-link {
-      display: inline-block;
-      margin-top: 1.5rem;
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: 500;
-      transition: color 0.2s ease;
+    .delete-btn:hover {
+      background: var(--ls-danger);
+      color: var(--ls-white);
     }
 
-    .back-link:hover {
-      color: var(--primary-dark);
-      text-decoration: underline;
-    }
-
-    /* Responsive Styles */
-    @media (max-width: 768px) {
-      .mobile-menu-btn {
-        display: block;
-      }
-
-      .nav-links {
-        position: fixed;
-        top: 4rem;
-        left: 0;
-        width: 100%;
-        background: var(--primary-dark);
-        flex-direction: column;
-        gap: 0;
-        padding: 1rem 0;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        display: none;
-      }
-
-      .nav-links.active {
-        display: flex;
-      }
-
-      .nav-link {
-        padding: 0.75rem 1.5rem;
-        width: 100%;
-      }
-
-      .nav-link.active::after {
-        display: none;
-      }
-
-      .todo-card {
-        padding: 1.5rem;
-      }
-    }
-
-    @media (max-width: 480px) {
+    @media (max-width: 560px) {
       .todo-form {
         flex-direction: column;
       }
 
-      .add-btn {
-        padding: 0.75rem;
+      .todo-card {
+        padding: 20px;
       }
     }
   </style>
 </head>
 <body>
-  <!-- Navbar -->
-  <nav class="navbar">
-    <div class="nav-container">
-      <a href="/" class="logo">
-        <i class="fas fa-brain"></i> LearnSmart
-      </a>
-      <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
-        <i class="fas fa-bars"></i>
-      </button>
-      <div class="nav-links" id="navLinks">
-        <a href="/dashboard" class="nav-link">
-          <i class="fas fa-tachometer-alt"></i> Dashboard
-        </a>
-        <a href="/notes" class="nav-link">
-          <i class="fas fa-sticky-note"></i> Notes
-        </a>
-        <a href="/todo" class="nav-link active">
-          <i class="fas fa-tasks"></i> To-Do
-        </a>
-      </div>
-    </div>
-  </nav>
+  <%- include('partials/navbar.ejs', { activePage: 'todo' }) %>
 
-  <!-- Main Content -->
-  <div class="todo-container">
-    <div class="todo-card">
-      <h1 class="todo-title">
-        <i class="fas fa-tasks"></i> Your To-Do List
-      </h1>
+  <main class="ls-page-main">
+    <%
+      const list = Array.isArray(todos) ? todos : [];
+      const doneCount = list.filter(t => t && t.completed).length;
+      const openCount = list.length - doneCount;
+    %>
+    <div class="todo-wrap">
+      <section class="ls-hero-banner" aria-label="To-Do List Hero">
+        <div class="ls-hero-flex">
+          <div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <span class="ls-pill ls-pill-purple"><i class="fas fa-tasks"></i> Study Planner</span>
+              <span class="ls-pill ls-pill-white"><%= openCount %> Pending</span>
+              <span class="ls-pill ls-pill-orange"><%= doneCount %> Completed</span>
+            </div>
+            <h1 class="ls-hero-title">Your To-Do List</h1>
+            <p class="ls-hero-subtitle">Stay on top of assignments, revision topics, and quiz prep tasks.</p>
+          </div>
+          <a href="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.isAdmin) ? '/admin/dashboard' : '/dashboard' %>" class="ls-btn ls-btn-white">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+          </a>
+        </div>
+      </section>
 
-      <!-- Add Task Form -->
-      <form action="/todo/add" method="GET" class="todo-form">
-        <input 
-          type="text" 
-          name="task" 
-          placeholder="What needs to be done?" 
-          required
-          class="todo-input"
-        >
-        <button type="submit" class="add-btn">
-          <i class="fas fa-plus"></i> Add
-        </button>
-      </form>
-
-      <!-- To-Do List -->
-      <ul class="todo-list">
-        <% if (todos.length === 0) { %>
-          <li class="text-center text-gray-500 py-4">
-            No tasks yet. Add one above!
-          </li>
-        <% } else { %>
-          <% todos.forEach((todo, index) => { %>
-            <li class="todo-item">
-              <span class="todo-text <%= todo.completed ? 'completed' : '' %>">
-                <%= todo.task %>
-              </span>
-              <div class="todo-actions">
-                <% if (!todo.completed) { %>
-                  <a 
-                    href="/todo/complete?index=<%= index %>" 
-                    class="todo-btn complete-btn"
-                    aria-label="Complete task"
-                  >
-                    <i class="fas fa-check"></i>
-                  </a>
-                <% } %>
-                <a 
-                  href="/todo/delete?index=<%= index %>" 
-                  class="todo-btn delete-btn"
-                  aria-label="Delete task"
-                >
-                  <i class="fas fa-trash-alt"></i>
-                </a>
-              </div>
-            </li>
-          <% }); %>
+      <section class="ls-card todo-card" aria-label="Tasks management">
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="ls-alert ls-alert-danger" role="alert">
+            <i class="fas fa-exclamation-circle"></i>
+            <span><%= error %></span>
+          </div>
         <% } %>
-      </ul>
 
-      <!-- Back Link -->
-      <div class="text-center">
-        <a href="/dashboard" class="back-link">
-          <i class="fas fa-arrow-left"></i> Back to Dashboard
-        </a>
-      </div>
+        <form action="/todo/add" method="POST" class="todo-form">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <input
+            type="text"
+            name="task"
+            placeholder="What needs to be done?"
+            aria-label="New task"
+            required
+            class="ls-input"
+          >
+          <button type="submit" class="ls-btn ls-btn-purple" style="white-space: nowrap;">
+            <i class="fas fa-plus"></i> Add Task
+          </button>
+        </form>
+
+        <% if (list.length === 0) { %>
+          <div class="ls-empty-state" style="padding: 36px 20px;">
+            <i class="fas fa-check-double"></i>
+            <h2 style="font-size: 1.25rem; margin-bottom: 4px;">All Caught Up</h2>
+            <p style="color: var(--ls-muted);">No tasks yet. Add your next study goal above.</p>
+          </div>
+        <% } else { %>
+          <ul class="todo-list">
+            <% list.forEach((todo, index) => { %>
+              <li class="todo-item <%= todo.completed ? 'completed-item' : '' %>">
+                <span class="todo-text <%= todo.completed ? 'completed' : '' %>">
+                  <%= todo.task %>
+                </span>
+                <div class="todo-actions">
+                  <% if (!todo.completed) { %>
+                    <form action="/todo/complete" method="POST" style="display: inline;">
+                      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                      <input type="hidden" name="index" value="<%= index %>">
+                      <button type="submit" class="todo-icon-btn complete-btn" aria-label="Complete task" title="Mark complete">
+                        <i class="fas fa-check"></i>
+                      </button>
+                    </form>
+                  <% } %>
+                  <form action="/todo/delete" method="POST" style="display: inline;">
+                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                    <input type="hidden" name="index" value="<%= index %>">
+                    <button type="submit" class="todo-icon-btn delete-btn" aria-label="Delete task" title="Delete task">
+                      <i class="fas fa-trash-alt"></i>
+                    </button>
+                  </form>
+                </div>
+              </li>
+            <% }); %>
+          </ul>
+        <% } %>
+      </section>
     </div>
-  </div>
-
-  <script>
-    // Mobile menu toggle
-    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-    const navLinks = document.getElementById('navLinks');
-    
-    mobileMenuBtn.addEventListener('click', () => {
-      navLinks.classList.toggle('active');
-      mobileMenuBtn.setAttribute(
-        'aria-expanded', 
-        navLinks.classList.contains('active')
-      );
-    });
-    
-    // Close menu when clicking on a link (for mobile)
-    document.querySelectorAll('.nav-links a').forEach(link => {
-      link.addEventListener('click', () => {
-        if (window.innerWidth <= 768) {
-          navLinks.classList.remove('active');
-          mobileMenuBtn.setAttribute('aria-expanded', 'false');
-        }
-      });
-    });
-
-    // Close menu when clicking outside (for mobile)
-    document.addEventListener('click', (e) => {
-      if (window.innerWidth <= 768 && 
-          navLinks.classList.contains('active') &&
-          !e.target.closest('.nav-container')) {
-        navLinks.classList.remove('active');
-        mobileMenuBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-  </script>
+  </main>
 </body>
 </html>

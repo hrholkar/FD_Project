@@ -1,359 +1,234 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Personalized Learning | LearnSmart</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #4361ee;
-            --primary-light: #e8edff;
-            --primary-dark: #3550d4;
-            --secondary: #7209b7;
-            --dark: #111827;
-            --text-primary: #1f2937;
-            --text-secondary: #4b5563;
-            --bg-light: #f9fafb;
-            --bg-white: #ffffff;
-            --border-color: #e5e7eb;
-            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-            --border-radius: 12px;
-            --border-radius-lg: 24px;
-            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            --font-family: 'Inter', sans-serif;
-            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --gradient-bg: linear-gradient(135deg, #f5f7ff 0%, #f0f4ff 100%);
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Maker | LearnSmart</title>
+  <%- include('partials/head-assets.ejs') %>
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    .quizmaker-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 20px;
+    }
 
-        body {
-            font-family: var(--font-family);
-            background: var(--gradient-bg);
-            color: var(--text-secondary);
-            line-height: 1.6;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
+    .quizmaker-card {
+      max-width: 980px;
+      width: 100%;
+      background: var(--ls-white);
+      border: 2px solid var(--ls-ink);
+      border-radius: 24px;
+      box-shadow: 6px 6px 0 var(--ls-ink);
+      display: grid;
+      grid-template-columns: 1.15fr 0.9fr;
+      overflow: hidden;
+    }
 
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 20px;
-        }
+    .form-section {
+      padding: 44px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
 
-        /* --- Re-usable Navbar (Consistent with other pages) --- */
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-bottom: 1px solid var(--border-color);
-            padding: 1rem 1.5rem;
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-        }
-        .nav-container { display: flex; justify-content: space-between; align-items: center; }
-        .logo { font-size: 1.75rem; font-weight: 800; color: var(--primary); text-decoration: none; }
-        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
-        .nav-links a { text-decoration: none; color: var(--text-primary); font-weight: 500; transition: var(--transition); padding: 8px 12px; border-radius: 8px; }
-        .nav-links a:hover { color: var(--primary); background-color: var(--primary-light); }
-        .mobile-menu-btn { display: none; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-primary); }
-        .btn { display: inline-block; padding: 0.7rem 1.5rem; border-radius: var(--border-radius); text-decoration: none; transition: var(--transition); font-weight: 600; box-shadow: var(--shadow-sm); border: 2px solid transparent; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
-        .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
-        .btn-outline:hover { background: var(--primary); color: white; }
+    .form-section h1 {
+      font-size: 1.95rem;
+      font-weight: 800;
+      margin: 12px 0 10px;
+    }
 
-        /* --- Main Content --- */
-        .quizmaker-container {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem;
-            animation: fadeIn 0.8s ease-out;
-        }
+    .form-section p {
+      color: var(--ls-muted);
+      margin-bottom: 24px;
+      font-size: 1rem;
+    }
 
-        .quizmaker-card {
-            background: var(--bg-white);
-            border-radius: var(--border-radius-lg);
-            box-shadow: var(--shadow-lg);
-            max-width: 950px;
-            width: 100%;
-            display: flex;
-            overflow: hidden;
-        }
+    .input-wrapper {
+      position: relative;
+      margin-bottom: 20px;
+    }
 
-        .form-section {
-            padding: 3rem;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ls-muted);
+      pointer-events: none;
+    }
 
-        .form-section h2 {
-            font-size: 2rem;
-            font-weight: 800;
-            background: var(--gradient-primary);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            margin-bottom: 1rem;
-        }
+    .topic-input {
+      padding-left: 42px;
+      font-size: 1rem;
+    }
 
-        .form-section p {
-            color: var(--text-secondary);
-            margin-bottom: 2.5rem;
-            font-size: 1.1rem;
-        }
+    .info-section {
+      background-color: var(--ls-yellow);
+      background-image:
+        linear-gradient(to right, rgba(17, 24, 39, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 24, 39, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border-left: 2px solid var(--ls-ink);
+      padding: 40px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+    }
 
-        .form-group {
-            margin-bottom: 1.5rem;
-            position: relative;
-        }
+    .info-icon-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: var(--ls-orange);
+      color: var(--ls-white);
+      border: 1.5px solid var(--ls-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 3px 3px 0 var(--ls-ink);
+    }
 
-        .form-label {
-            display: block;
-            margin-bottom: 0.75rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-        
-        .input-wrapper {
-            position: relative;
-        }
+    .info-section h2 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
 
-        .input-icon {
-            position: absolute;
-            left: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-secondary);
-            pointer-events: none;
-        }
+    .info-section p {
+      color: #1F2937;
+      font-size: 0.96rem;
+      font-weight: 500;
+    }
 
-        .form-control {
-            width: 100%;
-            padding: 1rem 1rem 1rem 2.75rem;
-            font-size: 1rem;
-            border: 1px solid var(--border-color);
-            border-radius: var(--border-radius);
-            transition: var(--transition);
-            background-color: var(--bg-light);
-        }
+    .info-bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
 
-        .form-control:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
-            background-color: var(--bg-white);
-        }
+    .info-bullets li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ls-ink);
+    }
 
-        .btn-submit {
-            background: var(--primary);
-            color: white;
-            padding: 1rem 2rem;
-            font-size: 1.1rem;
-            font-weight: 600;
-            border: none;
-            border-radius: var(--border-radius);
-            cursor: pointer;
-            transition: var(--transition);
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.75rem;
-        }
+    .info-bullets i {
+      color: var(--ls-purple);
+    }
 
-        .btn-submit:hover {
-            background: var(--primary-dark);
-            transform: translateY(-3px);
-            box-shadow: var(--shadow-lg);
-        }
+    @media (max-width: 820px) {
+      .quizmaker-card {
+        grid-template-columns: 1fr;
+      }
 
-        .btn-submit:disabled {
-            background-color: var(--text-secondary);
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
-        }
+      .info-section {
+        border-left: none;
+        border-top: 2px solid var(--ls-ink);
+        padding: 28px 24px;
+      }
 
-        .spinner {
-            width: 20px;
-            height: 20px;
-            border: 2px solid rgba(255,255,255,0.3);
-            border-radius: 50%;
-            border-top-color: #fff;
-            animation: spin 1s ease-in-out infinite;
-        }
-        
-        /* Updated Info Section */
-        .info-section {
-            flex: 0 0 45%;
-            background: var(--gradient-primary);
-            color: white;
-            padding: 3rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .info-section::before {
-            content: '\f0eb'; /* Font Awesome lightbulb icon */
-            font-family: "Font Awesome 6 Free";
-            font-weight: 900;
-            position: absolute;
-            bottom: -50px;
-            right: -40px;
-            font-size: 250px;
-            color: rgba(255, 255, 255, 0.08);
-            transform: rotate(-20deg);
-            z-index: 0;
-        }
-
-        .info-section h3 {
-            font-size: 2rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-            line-height: 1.3;
-            position: relative;
-            z-index: 1;
-        }
-
-        .info-section p {
-            font-size: 1.1rem;
-            opacity: 0.9;
-            line-height: 1.7;
-            position: relative;
-            z-index: 1;
-        }
-        
-        /* Animations */
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* Responsive Styles */
-        @media (max-width: 768px) {
-            .mobile-menu-btn { display: block; }
-            .nav-links {
-                position: absolute; top: 100%; left: 0; width: 100%; background: var(--nav-bg);
-                flex-direction: column; gap: 0; padding: 1rem 0; box-shadow: var(--nav-shadow);
-                display: none;
-            }
-            .nav-links.active { display: flex; }
-            .nav-links a { padding: 1rem; width: 100%; text-align: center; }
-            .nav-links .btn { margin: 0.5rem auto; display: block; width: 80%; text-align: center; }
-            
-            .quizmaker-card { flex-direction: column; }
-            .info-section { display: none; } /* Hide info section on mobile for simplicity */
-            .form-section { padding: 2rem; }
-            .form-section h2 { font-size: 1.5rem; }
-            .form-section p { font-size: 1rem; }
-        }
-
-        @media (max-width: 480px) {
-            .form-section { padding: 1.5rem; }
-        }
-    </style>
+      .form-section {
+        padding: 32px 24px;
+      }
+    }
+  </style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="container nav-container">
-            <a href="/" class="logo">LearnSmart</a>
-            <button class="mobile-menu-btn" id="mobileMenuBtn">
-                <i class="fas fa-bars"></i>
+  <%- include('partials/navbar.ejs', { activePage: 'quiz' }) %>
+
+  <main class="quizmaker-main">
+    <div class="quizmaker-card">
+      <div class="form-section">
+        <% if (typeof error !== 'undefined' && error === 'admin') { %>
+          <div class="ls-alert ls-alert-danger" style="flex-direction: column; text-align: center; padding: 24px;">
+            <i class="fas fa-user-shield" style="font-size: 2rem;"></i>
+            <h1 style="font-size: 1.45rem; color: #991B1B; margin: 4px 0;">Admin Access Restricted</h1>
+            <p style="color: #7F1D1D; margin-bottom: 14px; font-size: 0.95rem;">
+              Administrator accounts cannot generate or take student quizzes. Open Admin Hub or Quiz Performance to review student records.
+            </p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+              <a href="/admin/dashboard" class="ls-btn ls-btn-purple"><i class="fas fa-th-large"></i> Admin Hub</a>
+              <a href="/admin/scores" class="ls-btn ls-btn-white"><i class="fas fa-chart-bar"></i> Quiz Performance</a>
+            </div>
+          </div>
+        <% } else { %>
+          <div>
+            <span class="ls-pill ls-pill-purple"><i class="fas fa-wand-magic-sparkles"></i> AI Quiz Generator</span>
+          </div>
+          <h1>Create Your Personalized Quiz</h1>
+          <p>Enter any topic and LearnSmart will craft a tailored 5-question multiple-choice quiz matched to your education level.</p>
+
+          <% if (typeof error !== 'undefined' && error) { %>
+            <div class="ls-alert ls-alert-danger" role="alert">
+              <i class="fas fa-exclamation-circle"></i>
+              <span><%= error %></span>
+            </div>
+          <% } %>
+
+          <form action="/quizmaker" method="POST" id="quizForm">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <label for="topicInput" class="ls-label">What do you want to learn today?</label>
+            <div class="input-wrapper">
+              <i class="fas fa-search input-icon"></i>
+              <input
+                type="text"
+                name="topic"
+                id="topicInput"
+                class="ls-input topic-input"
+                placeholder="e.g., Operating Systems, Organic Chemistry, World History..."
+                required
+              >
+            </div>
+
+            <button type="submit" class="ls-btn ls-btn-purple" id="submitBtn" style="width: 100%; padding: 14px;">
+              <i class="fas fa-cogs"></i>
+              <span>Generate Quiz</span>
             </button>
-            <div class="nav-links" id="navLinks">
-                <a href="/notes">Notes</a>
-                <a href="/todo">To-Do</a>
-                <% if (currentUser) { %>
-                  <a href="/dashboard">Dashboard</a>
-                  <a href="/logout" class="btn btn-outline">Logout</a>
-                <% } else { %>
-                  <a href="/login" class="btn btn-outline">Login</a>
-                  <a href="/signup" class="btn btn-primary">Sign Up</a>
-                <% } %>
-            </div>
-        </div>
-    </nav>
+          </form>
+        <% } %>
+      </div>
 
-    <main class="quizmaker-container">
-        <div class="quizmaker-card">
-            <div class="form-section">
-                <h2>Create Your Personalized Quiz</h2>
-                <p>Enter any topic, and our AI will instantly generate a quiz tailored to your learning level.</p>
-                
-                <form action="/quizmaker" method="POST" id="quizForm">
-                    <div class="form-group">
-                        <label for="topicInput" class="form-label">What do you want to learn today?</label>
-                        <div class="input-wrapper">
-                            <i class="fas fa-search input-icon"></i>
-                            <input type="text" name="topic" id="topicInput" class="form-control" 
-                                   placeholder="e.g., Python, Algebra, History..." required />
-                        </div>
-                    </div>
-                    
-                    <button type="submit" class="btn-submit" id="submitBtn">
-                        <i class="fas fa-cogs"></i>
-                        <span>Generate Quiz</span>
-                    </button>
-                </form>
-            </div>
-            <div class="info-section">
-                <h3>Spark Your Curiosity</h3>
-                <p>From complex theories to historical events, generate a custom quiz on any topic in seconds. Your personalized learning path awaits.</p>
-            </div>
+      <aside class="info-section" aria-label="Quiz features">
+        <div class="info-icon-box">
+          <i class="fas fa-lightbulb"></i>
         </div>
-    </main>
+        <h2>Spark Your Curiosity</h2>
+        <p>From complex engineering concepts to foundational fundamentals, turn any subject into an active recall challenge in seconds.</p>
+        <ul class="info-bullets">
+          <li><i class="fas fa-check-circle"></i> Instant server-verified grading</li>
+          <li><i class="fas fa-check-circle"></i> Tailored to your education level</li>
+          <li><i class="fas fa-check-circle"></i> Generates custom AI study roadmaps</li>
+        </ul>
+      </aside>
+    </div>
+  </main>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // Mobile menu toggle
-            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-            const navLinks = document.getElementById('navLinks');
-            
-            mobileMenuBtn.addEventListener('click', () => {
-                navLinks.classList.toggle('active');
-            });
-            
-            // Form submission loading state
-            const quizForm = document.getElementById('quizForm');
-            const submitBtn = document.getElementById('submitBtn');
-            
-            quizForm.addEventListener('submit', () => {
-                // Disable button to prevent multiple submissions
-                submitBtn.disabled = true;
-                
-                // Change button content to show loading state
-                submitBtn.innerHTML = `
-                    <div class="spinner"></div>
-                    <span>Generating...</span>
-                `;
-            });
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const quizForm = document.getElementById('quizForm');
+      const submitBtn = document.getElementById('submitBtn');
+      if (quizForm && submitBtn) {
+        quizForm.addEventListener('submit', () => {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = `<div class="ls-spinner"></div><span>Generating Quiz...</span>`;
         });
-    </script>
+      }
+    });
+  </script>
 </body>
 </html>

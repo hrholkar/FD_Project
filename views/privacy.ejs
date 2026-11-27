@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy | LearnSmart</title>
+  <%- include('partials/head-assets.ejs') %>
+  <style>
+    .legal-wrap {
+      max-width: 840px;
+      margin: 36px auto 56px;
+      padding: 0 20px;
+    }
+
+    .legal-card {
+      padding: 32px;
+    }
+
+    .legal-section {
+      margin-top: 22px;
+    }
+
+    .legal-section h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .legal-section p,
+    .legal-section li {
+      color: var(--ls-muted);
+      font-size: 0.96rem;
+    }
+
+    .legal-section ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+
+    .legal-section li {
+      margin-bottom: 6px;
+    }
+
+    .legal-actions {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1.5px solid var(--ls-border-soft);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/navbar.ejs', { activePage: 'privacy' }) %>
+
+  <main class="legal-wrap">
+    <section class="ls-hero-banner">
+      <span class="ls-pill ls-pill-purple"><i class="fas fa-shield-alt"></i> Data & Security</span>
+      <h1 class="ls-hero-title">Privacy Policy</h1>
+      <p class="ls-hero-subtitle">LearnSmart Educational Platform — Data & Session Overview</p>
+    </section>
+
+    <article class="ls-card legal-card">
+      <div class="legal-section" style="margin-top: 0;">
+        <h2>1. Data Stored in Your Account</h2>
+        <ul>
+          <li>Account details: username, email address, selected education level, and a salted password hash managed by Passport Local Mongoose (plain-text passwords are never stored).</li>
+          <li>Learning activity: quiz topics, submitted quiz results, test scores, AI-generated study plans, personal notes, and to-do items stored in MongoDB Atlas.</li>
+        </ul>
+      </div>
+
+      <div class="legal-section">
+        <h2>2. Sessions and Cookies</h2>
+        <p>LearnSmart uses an HTTP-only session cookie backed by MongoDB session storage to keep you signed in and protect forms with CSRF tokens. If you select "Remember me" at login, your session cookie persists up to 30 days; otherwise it expires after 24 hours.</p>
+      </div>
+
+      <div class="legal-section">
+        <h2>3. Third-Party Services</h2>
+        <ul>
+          <li><strong>Google Gemini AI:</strong> Quiz topics, education level, and quiz result summaries are sent to the Gemini API to generate quizzes and study plans.</li>
+          <li><strong>Embedded Chatbot Widget:</strong> The optional assistant widget on the home page loads in an iframe from an external service.</li>
+        </ul>
+      </div>
+
+      <div class="legal-section">
+        <h2>4. Informational Notice</h2>
+        <p>This summary explains how LearnSmart handles user data in this academic application and is not formal legal advice.</p>
+      </div>
+
+      <div class="legal-actions">
+        <a href="/signup" class="ls-btn ls-btn-purple"><i class="fas fa-user-plus"></i> Back to Sign Up</a>
+        <a href="/terms" class="ls-btn ls-btn-white"><i class="fas fa-file-contract"></i> Terms of Service</a>
+        <a href="/" class="ls-btn ls-btn-white"><i class="fas fa-home"></i> Home</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

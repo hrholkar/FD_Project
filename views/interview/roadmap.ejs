@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Preparation Roadmap | LearnSmart</title>
+    <%- include('../partials/head-assets') %>
+</head>
+<body>
+    <%- include('../partials/navbar', { activePage: 'interview' }) %>
+
+    <main class="ls-page-main">
+        <%- include('../partials/interview-subnav', { interviewTab: 'roadmap' }) %>
+
+        <section class="ls-hero-banner" style="margin-bottom:24px;">
+            <span class="ls-pill ls-pill-orange"><i class="fas fa-route"></i> Personalized Study &amp; Placement Plan</span>
+            <h1 class="ls-hero-title" style="margin-top:10px;">Placement Preparation Roadmap</h1>
+            <p class="ls-hero-subtitle">Generate a structured multi-week checklist across DSA, Core CS, Projects, System Design, and HR prep tailored to your role and weak areas.</p>
+        </section>
+
+        <% if (error) { %>
+            <div class="ls-alert ls-alert-danger" style="margin-bottom:20px;"><i class="fas fa-circle-exclamation"></i> <%= error %></div>
+        <% } %>
+
+        <div class="ls-card" style="margin-bottom:24px;">
+            <h2 style="font-size:1.15rem; font-weight:800; margin-bottom:14px;">Generate Personalized Roadmap</h2>
+            <form id="roadmapGenForm" action="/interview/roadmap/generate" method="POST" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; align-items:end;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div>
+                    <label class="ls-label" for="targetRole">Target Role</label>
+                    <select class="ls-select" id="targetRole" name="targetRole">
+                        <% roles.forEach(function(r) { %>
+                            <option value="<%= r %>" <%= (roadmap && roadmap.targetRole === r) ? 'selected' : '' %>><%= r %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div>
+                    <label class="ls-label" for="weeksCount">Timeline (Weeks)</label>
+                    <select class="ls-select" id="weeksCount" name="weeksCount">
+                        <option value="2">2 Weeks (Sprint)</option>
+                        <option value="4" selected>4 Weeks (Balanced)</option>
+                        <option value="6">6 Weeks (Deep Prep)</option>
+                        <option value="8">8 Weeks (Comprehensive)</option>
+                    </select>
+                </div>
+                <div>
+                    <button id="roadmapSubmitBtn" type="submit" class="ls-btn ls-btn-purple" style="width:100%;"><i class="fas fa-wand-magic-sparkles"></i> Build Roadmap</button>
+                </div>
+            </form>
+        </div>
+
+        <% if (!roadmap) { %>
+            <div class="ls-card ls-empty-state">
+                <p>No roadmap saved yet. Choose your target role and timeline above to create your interactive placement checklist.</p>
+            </div>
+        <% } else {
+            const tasks = Array.isArray(roadmap.tasks) ? roadmap.tasks : [];
+            const doneCount = tasks.filter(t => t.completed).length;
+            const pct = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
+        %>
+            <div class="ls-card" style="margin-bottom:24px;">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+                    <div>
+                        <h2 style="font-size:1.2rem; font-weight:800; margin:0;"><%= roadmap.targetRole %> &mdash; <%= roadmap.weeksCount %> Week Plan</h2>
+                        <div style="font-size:0.84rem; color:#6B7280;"><%= doneCount %> of <%= tasks.length %> tasks completed</div>
+                    </div>
+                    <span class="ls-pill ls-pill-purple"><%= pct %>% Done</span>
+                </div>
+                <div style="height:10px; background:#E5E7EB; border-radius:999px; overflow:hidden; margin-bottom:18px;">
+                    <div style="height:100%; width:<%= pct %>%; background:#6420FF;"></div>
+                </div>
+
+                <% if (Array.isArray(roadmap.skillGaps) && roadmap.skillGaps.length > 0) { %>
+                    <div style="margin-bottom:16px;">
+                        <div style="font-size:0.82rem; font-weight:800; color:#6B7280; text-transform:uppercase; margin-bottom:6px;">Target Role Skill-Gap Focus</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                            <% roadmap.skillGaps.forEach(function(sg) { %>
+                                <span class="ls-pill ls-pill-orange"><%= sg %></span>
+                            <% }) %>
+                        </div>
+                    </div>
+                <% } %>
+
+                <% if (Array.isArray(roadmap.weeklyGoals) && roadmap.weeklyGoals.length > 0) { %>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+                        <% roadmap.weeklyGoals.forEach(function(wg) { %>
+                            <div style="border:1.5px solid #E5E7EB; border-radius:12px; padding:12px; background:#FAFAFA;">
+                                <div style="font-size:0.78rem; font-weight:800; color:#6420FF;">WEEK <%= wg.weekNumber %></div>
+                                <div style="font-weight:700; margin:4px 0 6px;"><%= wg.goalTitle %></div>
+                                <div style="display:flex; flex-wrap:wrap; gap:4px;">
+                                    <% (wg.focusAreas || []).forEach(function(fa) { %>
+                                        <span class="ls-pill ls-pill-white" style="font-size:0.74rem; padding:3px 8px;"><%= fa %></span>
+                                    <% }) %>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+
+                <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:12px;">Interactive Preparation Checklist</h3>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <% tasks.forEach(function(task, idx) { %>
+                        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border:1.5px solid <%= task.completed ? '#A7F3D0' : '#E5E7EB' %>; background:<%= task.completed ? '#ECFDF5' : '#fff' %>; border-radius:12px; padding:12px 14px;">
+                            <div>
+                                <div style="font-size:0.78rem; font-weight:700; color:#6B7280;">Week <%= task.weekNumber %> &bull; <%= task.dayLabel || 'Milestone' %> &bull; <%= task.category || 'Prep' %></div>
+                                <div style="font-weight:700; color:#111827; text-decoration:<%= task.completed ? 'line-through' : 'none' %>;"><%= task.title %></div>
+                            </div>
+                            <form action="/interview/roadmap/<%= roadmap._id %>/toggle" method="POST" style="margin:0;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="taskIndex" value="<%= idx %>">
+                                <button type="submit" class="ls-btn <%= task.completed ? 'ls-btn-success' : 'ls-btn-white' %>" style="padding:7px 12px; font-size:0.82rem;">
+                                    <i class="fas <%= task.completed ? 'fa-check' : 'fa-circle' %>"></i> <%= task.completed ? 'Completed' : 'Mark Done' %>
+                                </button>
+                            </form>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+        <% } %>
+    </main>
+    <script>
+        (function() {
+            const rf = document.getElementById('roadmapGenForm');
+            const rb = document.getElementById('roadmapSubmitBtn');
+            rf?.addEventListener('submit', () => {
+                if (rb) { rb.disabled = true; rb.innerHTML = '<span class="ls-spinner"></span> Building Roadmap...'; }
+            });
+        })();
+    </script>
+</body>
+</html>

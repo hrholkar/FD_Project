@@ -1,0 +1,131 @@
+<%
+  const isLoggedIn = typeof currentUser !== 'undefined' && currentUser;
+  const isAdminUser = Boolean(isLoggedIn && currentUser.isAdmin);
+  const currentTab = typeof activePage !== 'undefined' ? activePage : '';
+%>
+<nav class="ls-navbar" id="navbar" aria-label="Primary navigation">
+  <div class="ls-nav-inner">
+    <a href="<%= isAdminUser ? '/admin/dashboard' : '/' %>" class="ls-brand">
+      <span class="ls-brand-icon"><i class="fas fa-graduation-cap"></i></span>
+      <span class="ls-brand-text">LearnSmart</span>
+      <% if (isAdminUser) { %>
+        <span class="ls-role-pill">ADMIN</span>
+      <% } else if (isLoggedIn) { %>
+        <span class="ls-role-pill student">STUDENT</span>
+      <% } %>
+    </a>
+
+    <div class="ls-nav-links" id="navbarNav">
+      <% if (isAdminUser) { %>
+        <a href="/admin/dashboard" class="ls-nav-link <%= currentTab === 'admin-dashboard' ? 'active' : '' %>">
+          <i class="fas fa-th-large"></i> Dashboard
+        </a>
+        <a href="/admin/quizzes" class="ls-nav-link <%= currentTab === 'admin-quizzes' ? 'active' : '' %>">
+          <i class="fas fa-clipboard-check"></i> Quiz Management
+        </a>
+        <a href="/admin/scores" class="ls-nav-link <%= currentTab === 'admin-scores' ? 'active' : '' %>">
+          <i class="fas fa-list-alt"></i> Quiz Performance
+        </a>
+        <a href="/notes" class="ls-nav-link <%= currentTab === 'notes' ? 'active' : '' %>">
+          <i class="fas fa-sticky-note"></i> Notes
+        </a>
+        <a href="/todo" class="ls-nav-link <%= currentTab === 'todo' ? 'active' : '' %>">
+          <i class="fas fa-tasks"></i> To-Do
+        </a>
+        <a href="/logout" class="ls-nav-link ls-mobile-only" style="color: #FCA5A5;">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+      <% } else if (isLoggedIn) { %>
+        <a href="/dashboard" class="ls-nav-link <%= currentTab === 'dashboard' ? 'active' : '' %>">
+          <i class="fas fa-th-large"></i> Dashboard
+        </a>
+        <a href="/quiz" class="ls-nav-link <%= currentTab === 'quiz' ? 'active' : '' %>">
+          <i class="fas fa-bolt"></i> Quiz Generator
+        </a>
+        <a href="/assigned-quizzes" class="ls-nav-link <%= currentTab === 'assigned' ? 'active' : '' %>">
+          <i class="fas fa-clipboard-check"></i> Assigned Quizzes
+        </a>
+        <a href="/progress" class="ls-nav-link <%= currentTab === 'progress' ? 'active' : '' %>">
+          <i class="fas fa-chart-line"></i> Progress
+        </a>
+        <a href="/notes" class="ls-nav-link <%= currentTab === 'notes' ? 'active' : '' %>">
+          <i class="fas fa-sticky-note"></i> Notes
+        </a>
+        <a href="/todo" class="ls-nav-link <%= currentTab === 'todo' ? 'active' : '' %>">
+          <i class="fas fa-tasks"></i> To-Do
+        </a>
+        <a href="/interview" class="ls-nav-link <%= currentTab === 'interview' ? 'active' : '' %>">
+          <i class="fas fa-briefcase"></i> Interview Preparation
+        </a>
+        <a href="/logout" class="ls-nav-link ls-mobile-only" style="color: #FCA5A5;">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+      <% } else { %>
+        <a href="/#features" class="ls-nav-link">
+          <i class="fas fa-sparkles"></i> Features
+        </a>
+        <a href="/terms" class="ls-nav-link <%= currentTab === 'terms' ? 'active' : '' %>">
+          <i class="fas fa-file-contract"></i> Terms
+        </a>
+        <a href="/privacy" class="ls-nav-link <%= currentTab === 'privacy' ? 'active' : '' %>">
+          <i class="fas fa-shield-alt"></i> Privacy
+        </a>
+        <a href="/login" class="ls-nav-link ls-mobile-only">
+          <i class="fas fa-sign-in-alt"></i> Login
+        </a>
+        <a href="/signup" class="ls-nav-link active ls-mobile-only">
+          <i class="fas fa-rocket"></i> Get Started
+        </a>
+      <% } %>
+    </div>
+
+    <div class="ls-nav-actions">
+      <% if (isLoggedIn) { %>
+        <a href="/logout" class="ls-btn ls-btn-outline-light">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+      <% } else { %>
+        <a href="/login" class="ls-btn ls-btn-outline-light">
+          <i class="fas fa-sign-in-alt"></i> Login
+        </a>
+        <a href="/signup" class="ls-btn ls-btn-purple">
+          <i class="fas fa-arrow-right"></i> Get Started
+        </a>
+      <% } %>
+    </div>
+
+    <button type="button" class="ls-mobile-menu-btn" id="mobileToggle" aria-label="Toggle navigation" aria-expanded="false">
+      <i class="fas fa-bars"></i>
+    </button>
+  </div>
+</nav>
+<script>
+  (function () {
+    const toggleBtn = document.getElementById('mobileToggle');
+    const navMenu = document.getElementById('navbarNav');
+    if (toggleBtn && navMenu) {
+      toggleBtn.addEventListener('click', () => {
+        const isOpen = navMenu.classList.toggle('active');
+        toggleBtn.setAttribute('aria-expanded', String(isOpen));
+        const icon = toggleBtn.querySelector('i');
+        if (icon) icon.className = isOpen ? 'fas fa-times' : 'fas fa-bars';
+      });
+      navMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          if (window.innerWidth <= 1200) {
+            navMenu.classList.remove('active');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            const icon = toggleBtn.querySelector('i');
+            if (icon) icon.className = 'fas fa-bars';
+          }
+        });
+      });
+    }
+    const navbarEl = document.getElementById('navbar');
+    if (navbarEl) {
+      window.addEventListener('scroll', () => {
+        navbarEl.classList.toggle('scrolled', window.scrollY > 30);
+      });
+    }
+  })();
+</script>

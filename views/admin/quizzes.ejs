@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Management | LearnSmart Admin</title>
+  <%- include('../partials/head-assets.ejs') %>
+  <%- include('../partials/admin-shell-styles.ejs') %>
+</head>
+<body>
+  <div class="admin-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <%- include('../partials/admin-sidebar.ejs', { adminPage: 'quizzes' }) %>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-sidebar-btn" id="mobileSidebarBtn" aria-label="Toggle admin sidebar" aria-expanded="false">
+            <i class="fas fa-bars"></i>
+          </button>
+          <div class="window-dots" aria-hidden="true">
+            <span class="dot dot-red"></span>
+            <span class="dot dot-yellow"></span>
+            <span class="dot dot-green"></span>
+          </div>
+          <span class="ls-pill ls-pill-white"><i class="fas fa-clipboard-check"></i> Institutional Quizzes</span>
+        </div>
+
+        <div class="topbar-right">
+          <div class="profile-pill">
+            <div class="avatar-circle"><%= (currentUser && currentUser.username ? currentUser.username[0] : 'A').toUpperCase() %></div>
+            <div class="profile-meta">
+              <span class="profile-name"><%= currentUser ? currentUser.username : 'admin' %></span>
+              <span class="profile-role">Administrator</span>
+            </div>
+          </div>
+          <a href="/logout" class="ls-btn ls-btn-white" style="padding: 8px 13px; font-size: 0.82rem;">
+            <i class="fas fa-sign-out-alt"></i> Logout
+          </a>
+        </div>
+      </header>
+
+      <main class="dashboard-body">
+        <section class="ls-hero-banner" aria-label="Institutional Quiz Management">
+          <div class="ls-hero-flex">
+            <div>
+              <span class="ls-pill ls-pill-purple"><i class="fas fa-university"></i> Institutional Assessments</span>
+              <h1 class="ls-hero-title">Quiz Management</h1>
+              <p class="ls-hero-subtitle">Create manual, AI topic, or syllabus-grounded institutional quizzes, assign learners, and monitor submissions. Personal student practice quizzes remain strictly private.</p>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <a href="/admin/quizzes/create" class="ls-btn ls-btn-purple">
+                <i class="fas fa-plus"></i> Create Institutional Quiz
+              </a>
+              <a href="/admin/dashboard" class="ls-btn ls-btn-white">
+                <i class="fas fa-th-large"></i> Admin Hub
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <% if (flashMsg) { %>
+          <div class="ls-alert ls-alert-success" role="status"><i class="fas fa-check-circle"></i><span><%= flashMsg %></span></div>
+        <% } %>
+        <% if (flashErr) { %>
+          <div class="ls-alert ls-alert-danger" role="alert"><i class="fas fa-exclamation-circle"></i><span><%= flashErr %></span></div>
+        <% } %>
+
+        <section class="ls-stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); margin-bottom: 0;">
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-blue"><i class="fas fa-clipboard-list"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= summary.totalQuizzes %></div>
+                <div class="ls-stat-label">Total Quizzes</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card highlight-purple">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-purple"><i class="fas fa-bullhorn"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= summary.publishedQuizzes %></div>
+                <div class="ls-stat-label">Published</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-yellow"><i class="fas fa-pen-square"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= summary.draftQuizzes %></div>
+                <div class="ls-stat-label">Drafts</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-red"><i class="fas fa-calendar-times"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= summary.overdueQuizzes || 0 %></div>
+                <div class="ls-stat-label">Overdue</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-orange"><i class="fas fa-user-check"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= summary.totalAssignments %></div>
+                <div class="ls-stat-label">Assignments</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-green"><i class="fas fa-paper-plane"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= summary.totalSubmissions %></div>
+                <div class="ls-stat-label">Submissions</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-green"><i class="fas fa-bullseye"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= summary.avgInstitutionalScore %>%</div>
+                <div class="ls-stat-label">Avg. Score</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ls-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap;">
+            <h2 style="font-size: 1.15rem; font-weight: 800;"><i class="fas fa-table" style="color: var(--purple);"></i> Institutional Assessments</h2>
+            <a href="/admin/quizzes/create" class="ls-btn ls-btn-purple" style="padding: 8px 14px; font-size: 0.84rem;">
+              <i class="fas fa-plus"></i> New Quiz
+            </a>
+          </div>
+
+          <% if (!quizzes || quizzes.length === 0) { %>
+            <div class="ls-empty-state">
+              <i class="fas fa-clipboard-check"></i>
+              <h3 style="margin-bottom: 6px;">No Institutional Quizzes Created Yet</h3>
+              <p style="color: var(--ls-muted); margin-bottom: 18px;">Create a manual quiz, generate topic-based questions with Gemini AI, or upload a syllabus PDF/DOCX/TXT.</p>
+              <a href="/admin/quizzes/create" class="ls-btn ls-btn-purple"><i class="fas fa-plus"></i> Create First Institutional Quiz</a>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="ls-table">
+                <thead>
+                  <tr>
+                    <th>Quiz Title</th>
+                    <th>Subject</th>
+                    <th>Level</th>
+                    <th>Questions</th>
+                    <th>Marks</th>
+                    <th>Assigned</th>
+                    <th>Submissions</th>
+                    <th>Status</th>
+                    <th>Schedule (<%= quizzes[0]?.timeZone || 'Asia/Kolkata' %>)</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% quizzes.forEach(q => { %>
+                    <tr>
+                      <td>
+                        <strong><%= q.title %></strong>
+                        <div style="font-size: 0.74rem; color: var(--ls-subtle);"><%= (q.creationMethod || 'manual').replace('_', ' ') %></div>
+                      </td>
+                      <td><%= q.subject %></td>
+                      <td><%= q.educationLevel %></td>
+                      <td><%= q.questionCount %></td>
+                      <td><%= q.totalMarks %></td>
+                      <td><%= q.assignedCount %></td>
+                      <td><%= q.submissionCount %> (<%= q.avgPct %>% avg)</td>
+                      <td>
+                        <% const lc = q.lifecycle || { key: q.status || 'draft', label: (q.status || 'draft') }; %>
+                        <% if (lc.key === 'active') { %>
+                          <span class="ls-pill ls-pill-green">Active</span>
+                        <% } else if (lc.key === 'scheduled') { %>
+                          <span class="ls-pill ls-pill-purple">Scheduled</span>
+                        <% } else if (lc.key === 'overdue') { %>
+                          <span class="ls-pill ls-pill-red">Overdue</span>
+                        <% } else if (lc.key === 'completed') { %>
+                          <span class="ls-pill" style="background: var(--ls-blue-soft); color: #1E40AF; border-color: #2563EB;">Completed</span>
+                        <% } else if (lc.key === 'archived') { %>
+                          <span class="ls-pill" style="background: #F3F4F6; color: #374151;">Archived</span>
+                        <% } else { %>
+                          <span class="ls-pill ls-pill-yellow">Draft</span>
+                        <% } %>
+                      </td>
+                      <td style="font-size: 0.8rem;">
+                        <% if (q.startFormatted) { %>
+                          <div><strong>Start:</strong> <%= q.startFormatted.shortDisplay %></div>
+                        <% } %>
+                        <div><strong>Due:</strong> <%= q.deadlineFormatted ? q.deadlineFormatted.shortDisplay : 'No deadline' %></div>
+                        <div style="font-size: 0.72rem; color: var(--ls-subtle);"><%= q.timeZone %></div>
+                      </td>
+                      <td><%= q.createdFormatted ? q.createdFormatted.shortDisplay : new Date(q.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric', year: 'numeric' }) %></td>
+                      <td>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                          <a href="/admin/quizzes/<%= q._id %>" class="ls-btn ls-btn-white" style="padding: 5px 10px; font-size: 0.76rem;" title="View, Schedule & Assign"><i class="fas fa-calendar-alt"></i> Schedule / Assign</a>
+                          <a href="/admin/quizzes/<%= q._id %>/edit" class="ls-btn ls-btn-white" style="padding: 5px 10px; font-size: 0.76rem;" title="Edit"><i class="fas fa-pen"></i> Edit</a>
+                          <% if (q.status === 'draft') { %>
+                            <form action="/admin/quizzes/<%= q._id %>/publish" method="POST" style="display: inline;">
+                              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                              <button type="submit" class="ls-btn ls-btn-purple" style="padding: 5px 10px; font-size: 0.76rem;">Publish</button>
+                            </form>
+                          <% } %>
+                          <% if (q.status !== 'archived') { %>
+                            <form action="/admin/quizzes/<%= q._id %>/archive" method="POST" style="display: inline;">
+                              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                              <button type="submit" class="ls-btn ls-btn-white" style="padding: 5px 10px; font-size: 0.76rem;">Archive</button>
+                            </form>
+                          <% } %>
+                          <a href="/admin/quizzes/<%= q._id %>/analytics" class="ls-btn ls-btn-orange" style="padding: 5px 10px; font-size: 0.76rem;" title="Analytics"><i class="fas fa-chart-bar"></i></a>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const mobileBtn = document.getElementById('mobileSidebarBtn');
+    function setOpen(v) { sidebar.classList.toggle('open', v); backdrop.classList.toggle('open', v); mobileBtn.setAttribute('aria-expanded', String(v)); }
+    mobileBtn?.addEventListener('click', () => setOpen(!sidebar.classList.contains('open')));
+    backdrop?.addEventListener('click', () => setOpen(false));
+  </script>
+</body>
+</html>

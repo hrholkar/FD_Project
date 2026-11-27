@@ -4,186 +4,76 @@
   <meta charset="UTF-8">
   <title>Edit Note | LearnSmart</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <%- include('partials/head-assets.ejs') %>
   <style>
-    /* Navbar Styles */
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    .navbar {
-      background: #fff;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-      padding: 1rem 0;
-      position: relative;
-    }
-
-    .container {
-      max-width: 1200px;
+    .edit-wrap {
+      max-width: 680px;
       margin: 0 auto;
-      padding: 0 20px;
     }
 
-    .nav-container {
+    .edit-card {
+      padding: 28px;
+    }
+
+    .field-stack {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 16px;
     }
 
-    .logo {
-      font-size: 1.5rem;
-      font-weight: bold;
-      color: #2c3e50;
-      text-decoration: none;
-    }
-
-    .nav-links {
+    .edit-actions {
       display: flex;
-      gap: 2rem;
-      align-items: center;
-    }
-
-    .nav-links a {
-      text-decoration: none;
-      color: #2c3e50;
-      transition: color 0.3s ease;
-    }
-
-    .nav-links a:hover {
-      color: #3498db;
-    }
-
-    .mobile-menu-btn {
-      display: none;
-      background: none;
-      border: none;
-      font-size: 1.5rem;
-      cursor: pointer;
-      color: #2c3e50;
-    }
-
-    .cta-button {
-      display: inline-block;
-      padding: 0.8rem 2rem;
-      background: #3498db;
-      color: white;
-      text-decoration: none;
-      border-radius: 5px;
-      transition: background 0.3s ease;
-    }
-
-    .cta-button:hover {
-      background: #2980b9;
-    }
-
-    .nav-links .login-button {
-      text-decoration: none;
-      border: 2px solid #2c3e50;
-      border-radius: 5px;
-      padding: 8px 15px;
-      display: inline-block;
-    }
-
-    /* Responsive Styles */
-    @media (max-width: 768px) {
-      .mobile-menu-btn {
-        display: block;
-      }
-      
-      .nav-links {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        width: 100%;
-        background: #fff;
-        flex-direction: column;
-        gap: 0;
-        padding: 1rem 0;
-        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
-        display: none;
-      }
-      
-      .nav-links.active {
-        display: flex;
-      }
-      
-      .nav-links a {
-        padding: 1rem;
-        width: 100%;
-        text-align: center;
-      }
-      
-      .nav-links .cta-button,
-      .nav-links .login-button {
-        margin: 0.5rem auto;
-        display: block;
-        width: 80%;
-        text-align: center;
-      }
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 6px;
     }
   </style>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans">
-  <!-- Responsive Navbar -->
-  <nav class="navbar">
-    <div class="container nav-container">
-      <a href="/" class="logo">LearnSmart</a>
-      <button class="mobile-menu-btn" id="mobileMenuBtn">
-        <i class="fas fa-bars"></i>
-      </button>
-      <div class="nav-links" id="navLinks">
-        <a href="/notes">Notes</a>
-        <a href="/todo">To-Do</a>
-        <% if (currentUser) { %>
-          <a href="dashboard" class="cta-button">Dashboard</a>
-          <a href="/logout" class="login-button">Logout</a>
-        <% } else { %>
-          <a href="/login" class="login-button">Login</a>
+<body>
+  <%- include('partials/navbar.ejs', { activePage: 'notes' }) %>
+
+  <main class="ls-page-main">
+    <div class="edit-wrap">
+      <section class="ls-hero-banner" aria-label="Edit Note Hero">
+        <div class="ls-hero-flex">
+          <div>
+            <span class="ls-pill ls-pill-purple"><i class="fas fa-pen"></i> Study Notebook</span>
+            <h1 class="ls-hero-title">Edit Note</h1>
+            <p class="ls-hero-subtitle">Update your study note below while preserving its original creation timestamp.</p>
+          </div>
+          <a href="/notes" class="ls-btn ls-btn-white">
+            <i class="fas fa-arrow-left"></i> Back to Notes
+          </a>
+        </div>
+      </section>
+
+      <section class="ls-card edit-card" aria-label="Edit note form">
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="ls-alert ls-alert-danger" role="alert">
+            <i class="fas fa-exclamation-circle"></i>
+            <span><%= error %></span>
+          </div>
         <% } %>
-      </div>
+
+        <form action="/notes/edit/<%= index %>" method="POST" class="field-stack">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" />
+          <div>
+            <label for="editTitle" class="ls-label">Title</label>
+            <input type="text" id="editTitle" name="title" value="<%= note.title %>" aria-label="Note title" required class="ls-input" />
+          </div>
+          <div>
+            <label for="editContent" class="ls-label">Content</label>
+            <textarea id="editContent" name="content" aria-label="Note content" required rows="6" class="ls-textarea"><%= note.content %></textarea>
+          </div>
+          <div class="edit-actions">
+            <button type="submit" class="ls-btn ls-btn-purple">
+              <i class="fas fa-save"></i> Save Changes
+            </button>
+            <a href="/notes" class="ls-btn ls-btn-white">Cancel</a>
+          </div>
+        </form>
+      </section>
     </div>
-  </nav>
-
-  <!-- Edit Note Form -->
-  <div class="max-w-xl mx-auto mt-10 p-6 bg-white rounded shadow">
-    <h1 class="text-2xl font-bold mb-6 text-indigo-600 text-center">✏️ Edit Note</h1>
-
-    <form action="/notes/edit/<%= index %>" method="POST" class="space-y-4">
-      <input type="text" name="title" value="<%= note.title %>" required 
-             class="border p-2 w-full rounded focus:ring-2 focus:ring-indigo-400 focus:border-transparent" />
-      <textarea name="content" required 
-                class="border p-2 w-full rounded h-24 focus:ring-2 focus:ring-indigo-400 focus:border-transparent"><%= note.content %></textarea>
-      <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 transition-colors">
-        💾 Save Changes
-      </button>
-    </form>
-
-    <div class="mt-4 text-center">
-      <a href="/notes" class="text-indigo-600 hover:underline">← Back to Notes</a>
-    </div>
-  </div>
-
-  <script>
-    // Mobile menu toggle
-    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-    const navLinks = document.getElementById('navLinks');
-    
-    mobileMenuBtn.addEventListener('click', () => {
-      navLinks.classList.toggle('active');
-    });
-    
-    // Close menu when clicking on a link (for mobile)
-    document.querySelectorAll('.nav-links a').forEach(link => {
-      link.addEventListener('click', () => {
-        if (window.innerWidth <= 768) {
-          navLinks.classList.remove('active');
-        }
-      });
-    });
-  </script>
+  </main>
 </body>
 </html>

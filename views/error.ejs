@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Error | LearnSmart</title>
+  <%- include('partials/head-assets.ejs') %>
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .error-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 20px;
+    }
+
+    .error-card {
+      max-width: 540px;
+      width: 100%;
+      background: var(--ls-white);
+      border: 2px solid var(--ls-ink);
+      border-radius: 22px;
+      box-shadow: 6px 6px 0 var(--ls-ink);
+      padding: 40px 32px;
+      text-align: center;
+    }
+
+    .error-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+      border-radius: 18px;
+      border: 1.5px solid var(--ls-ink);
+      background: var(--ls-danger-soft);
+      color: var(--ls-danger-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+    }
+
+    .error-card h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin: 12px 0 10px;
+    }
+
+    .error-card p {
+      color: var(--ls-muted);
+      margin-bottom: 26px;
+      font-size: 0.98rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/navbar.ejs', { activePage: 'error' }) %>
+
+  <main class="error-main">
+    <div class="error-card">
+      <div class="error-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <span class="ls-pill ls-pill-yellow">Error <%= typeof statusCode !== 'undefined' ? statusCode : 500 %></span>
+      <h1><%= typeof title !== 'undefined' ? title : 'Something went wrong' %></h1>
+      <p><%= typeof message !== 'undefined' ? message : 'An unexpected error occurred. Please try again.' %></p>
+      <div class="actions">
+        <a href="/" class="ls-btn ls-btn-purple"><i class="fas fa-home"></i> Home</a>
+        <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+          <a href="<%= currentUser.isAdmin ? '/admin/dashboard' : '/dashboard' %>" class="ls-btn ls-btn-white">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+          </a>
+        <% } else { %>
+          <a href="/login" class="ls-btn ls-btn-white"><i class="fas fa-sign-in-alt"></i> Login</a>
+        <% } %>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR &amp; Behavioral Interview Prep | LearnSmart</title>
+    <%- include('../partials/head-assets') %>
+</head>
+<body>
+    <%- include('../partials/navbar', { activePage: 'interview' }) %>
+
+    <main class="ls-page-main">
+        <%- include('../partials/interview-subnav', { interviewTab: 'hr' }) %>
+
+        <section class="ls-hero-banner" style="margin-bottom:24px;">
+            <span class="ls-pill ls-pill-orange"><i class="fas fa-user-tie"></i> Behavioral &amp; STAR Framework</span>
+            <h1 class="ls-hero-title" style="margin-top:10px;">HR &amp; Behavioral Interview Practice</h1>
+            <p class="ls-hero-subtitle">Craft clear, confident HR responses using the Situation-Task-Action-Result method and get immediate AI coaching.</p>
+        </section>
+
+        <% if (error) { %>
+            <div class="ls-alert ls-alert-danger" style="margin-bottom:20px;"><i class="fas fa-circle-exclamation"></i> <%= error %></div>
+        <% } %>
+
+        <div class="ls-card" style="margin-bottom:24px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+                <h2 style="font-size:1.15rem; font-weight:800; margin:0;">AI HR Question Generator by Category</h2>
+                <span class="ls-pill ls-pill-yellow">Click any generated question to practice</span>
+            </div>
+            <div id="hrGenAlert" class="ls-alert ls-alert-danger" style="display:none; margin-bottom:12px;"></div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
+                <div>
+                    <label class="ls-label" for="hrCategory">HR Category</label>
+                    <select class="ls-select" id="hrCategory">
+                        <% (typeof hrCategories !== 'undefined' ? hrCategories : ['Behavioral (STAR)']).forEach(function(cat) { %>
+                            <option value="<%= cat %>"><%= cat %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div>
+                    <button type="button" id="genHrQuestionsBtn" class="ls-btn ls-btn-white" style="width:100%;"><i class="fas fa-wand-magic-sparkles"></i> Generate Fresh HR Questions</button>
+                </div>
+            </div>
+            <div id="generatedHrList" style="display:none; margin-top:14px; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <div class="ls-card" style="margin-bottom:24px;">
+            <h2 style="font-size:1.15rem; font-weight:800; margin-bottom:14px;">Submit an HR Response for Coaching</h2>
+            <form id="hrEvalForm" action="/interview/hr/evaluate" method="POST" style="display:flex; flex-direction:column; gap:14px;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
+                    <div>
+                        <label class="ls-label" for="question">Select Question</label>
+                        <select class="ls-select" id="question" name="question">
+                            <% hrQuestions.forEach(function(hq) { %>
+                                <option value="<%= hq %>"><%= hq %></option>
+                            <% }) %>
+                            <option value="Custom">Write a Custom HR Question</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="ls-label" for="targetRole">Target Role / Company Context</label>
+                        <input class="ls-input" type="text" id="targetRole" name="targetRole" value="Campus Placement" placeholder="e.g. Software Engineer at FinTech">
+                    </div>
+                </div>
+                <div id="customQuestionWrap" style="display:none;">
+                    <label class="ls-label" for="customQuestion">Custom HR Question</label>
+                    <input class="ls-input" type="text" id="customQuestion" name="customQuestion" placeholder="Enter any behavioral question you want to practice">
+                </div>
+                <div>
+                    <label class="ls-label" for="answer">Your Answer (Aim for Situation, Task, Action, Result)</label>
+                    <textarea class="ls-textarea" id="answer" name="answer" rows="5" required placeholder="Type your structured answer here..."></textarea>
+                </div>
+                <div>
+                    <button id="hrSubmitBtn" type="submit" class="ls-btn ls-btn-purple"><i class="fas fa-check-circle"></i> Evaluate My HR Answer</button>
+                </div>
+            </form>
+        </div>
+
+        <h2 style="font-size:1.15rem; font-weight:800; margin-bottom:14px;">Recent HR Feedback History</h2>
+        <% if (!hrSessions || hrSessions.length === 0) { %>
+            <div class="ls-card ls-empty-state">
+                <p>No HR evaluations yet. Submit an answer above to receive structured feedback.</p>
+            </div>
+        <% } else { %>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <% hrSessions.forEach(function(sess) { const t = (sess.turns && sess.turns[0]) || {}; const ev = t.evaluation || {}; %>
+                    <div class="ls-card">
+                        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+                            <div>
+                                <div style="font-weight:800; font-size:1rem;"><%= t.question || 'HR Question' %></div>
+                                <div style="font-size:0.82rem; color:#6B7280;"><%= sess.targetRole %> &bull; <%= new Date(sess.createdAt).toLocaleString() %></div>
+                            </div>
+                            <span class="ls-pill ls-pill-purple">Score: <%= typeof ev.score === 'number' ? ev.score : 0 %>/100</span>
+                        </div>
+                        <p style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:10px; padding:10px 12px; font-size:0.92rem; white-space:pre-wrap; margin-bottom:10px;"><%= t.answer %></p>
+                        <p style="margin:0 0 10px; font-size:0.93rem;"><strong>Coach Feedback:</strong> <%= ev.feedback %></p>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; font-size:0.88rem;">
+                            <div>
+                                <strong style="color:#047857;">Strengths</strong>
+                                <ul style="margin:4px 0 0 18px;">
+                                    <% (ev.strengths || []).forEach(function(s) { %><li><%= s %></li><% }) %>
+                                </ul>
+                            </div>
+                            <div>
+                                <strong style="color:#B45309;">Refinements</strong>
+                                <ul style="margin:4px 0 0 18px;">
+                                    <% (ev.improvements || []).forEach(function(im) { %><li><%= im %></li><% }) %>
+                                </ul>
+                            </div>
+                        </div>
+                        <% if (ev.suggestedAnswer) { %>
+                            <div style="margin-top:10px; background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:10px 12px; font-size:0.9rem;">
+                                <strong style="color:#4C1D95;">Polished STAR Sample Answer:</strong>
+                                <p style="margin:4px 0 0;"><%= ev.suggestedAnswer %></p>
+                            </div>
+                        <% } %>
+                        <% if (Array.isArray(ev.followUps) && ev.followUps.length > 0) { %>
+                            <div style="margin-top:10px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:10px 12px; font-size:0.88rem;">
+                                <strong style="color:#92400E;">Likely HR Follow-up Questions:</strong>
+                                <ul style="margin:4px 0 0 18px;">
+                                    <% ev.followUps.forEach(function(fu) { %><li><%= fu %></li><% }) %>
+                                </ul>
+                            </div>
+                        <% } %>
+                    </div>
+                <% }) %>
+            </div>
+        <% } %>
+    </main>
+
+    <script>
+        (function() {
+            const qSelect = document.getElementById('question');
+            const customWrap = document.getElementById('customQuestionWrap');
+            if (qSelect && customWrap) {
+                const syncCustom = () => {
+                    customWrap.style.display = qSelect.value === 'Custom' ? 'block' : 'none';
+                };
+                qSelect.addEventListener('change', syncCustom);
+                syncCustom();
+            }
+            const hrForm = document.getElementById('hrEvalForm');
+            const hrBtn = document.getElementById('hrSubmitBtn');
+            hrForm?.addEventListener('submit', () => {
+                if (hrBtn) { hrBtn.disabled = true; hrBtn.innerHTML = '<span class="ls-spinner"></span> Evaluating Answer...'; }
+            });
+            const genBtn = document.getElementById('genHrQuestionsBtn');
+            const hrGenAlert = document.getElementById('hrGenAlert');
+            const genList = document.getElementById('generatedHrList');
+            const csrfToken = "<%= csrfToken %>";
+            genBtn?.addEventListener('click', async () => {
+                hrGenAlert.style.display = 'none';
+                genBtn.disabled = true;
+                const orig = genBtn.innerHTML;
+                genBtn.innerHTML = '<span class="ls-spinner" style="border-top-color:#111827;"></span> Generating...';
+                try {
+                    const res = await fetch('/interview/hr/generate-question', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                        body: JSON.stringify({
+                            category: document.getElementById('hrCategory').value,
+                            targetRole: document.getElementById('targetRole').value.trim()
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.message || 'Could not generate HR questions.');
+                    genList.replaceChildren();
+                    (data.questions || []).forEach((item) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'ls-btn ls-btn-white';
+                        btn.style.cssText = 'justify-content:flex-start; text-align:left; font-size:0.88rem;';
+                        btn.textContent = item.question;
+                        btn.addEventListener('click', () => {
+                            if (qSelect && customWrap) {
+                                qSelect.value = 'Custom';
+                                syncCustom();
+                                const customInp = document.getElementById('customQuestion');
+                                if (customInp) customInp.value = item.question;
+                                document.getElementById('answer')?.focus();
+                            }
+                        });
+                        genList.appendChild(btn);
+                    });
+                    genList.style.display = 'flex';
+                } catch (err) {
+                    hrGenAlert.textContent = err.message;
+                    hrGenAlert.style.display = 'flex';
+                } finally {
+                    genBtn.disabled = false;
+                    genBtn.innerHTML = orig;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

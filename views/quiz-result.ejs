@@ -1,407 +1,260 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Quiz Results | LearnSmart</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        :root {
-            --primary: #4361ee;
-            --primary-light: #e8edff;
-            --primary-dark: #3550d4;
-            --secondary: #7209b7;
-            --success: #06d6a0;
-            --success-light: #ecfdf5;
-            --danger: #ef476f;
-            --danger-light: #fef2f2;
-            --dark: #111827;
-            --text-primary: #1f2937;
-            --text-secondary: #4b5563;
-            --bg-light: #f9fafb;
-            --bg-white: #ffffff;
-            --border-color: #e5e7eb;
-            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-            --border-radius: 12px;
-            --border-radius-lg: 24px;
-            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            --font-family: 'Inter', sans-serif;
-            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --gradient-bg: linear-gradient(135deg, #f5f7ff 0%, #f0f4ff 100%);
-        }
+  <meta charset="UTF-8">
+  <title>Quiz Results | LearnSmart</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <%- include('partials/head-assets.ejs') %>
+  <style>
+    .results-wrap {
+      max-width: 880px;
+      margin: 0 auto;
+    }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: var(--font-family);
-            background: var(--gradient-bg);
-            color: var(--text-secondary);
-            line-height: 1.6;
-        }
+    .score-summary-card {
+      padding: 28px;
+      margin-bottom: 24px;
+    }
 
-        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+    .score-display {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+      text-align: center;
+    }
 
-        /* --- Navbar --- */
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border-bottom: 1px solid var(--border-color);
-            padding: 1rem 1.5rem;
-            position: sticky; top: 0; z-index: 1000;
-        }
-        .nav-container { display: flex; justify-content: space-between; align-items: center; }
-        .logo { font-size: 1.75rem; font-weight: 800; color: var(--primary); text-decoration: none; }
-        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
-        .nav-links a { text-decoration: none; color: var(--text-primary); font-weight: 500; transition: var(--transition); padding: 8px 12px; border-radius: 8px; }
-        .nav-links a:hover { color: var(--primary); background-color: var(--primary-light); }
-        .mobile-menu-btn { display: none; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-primary); }
-        .btn { display: inline-block; padding: 0.7rem 1.5rem; border-radius: var(--border-radius); text-decoration: none; transition: var(--transition); font-weight: 600; box-shadow: var(--shadow-sm); border: 2px solid transparent; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
-        .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
-        .btn-outline:hover { background: var(--primary); color: white; }
+    .chart-container {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      flex-shrink: 0;
+    }
 
-        /* --- Results Page --- */
-        .results-container {
-            max-width: 850px;
-            margin: 40px auto;
-        }
+    .score-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--ls-font-display);
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--ls-purple);
+    }
 
-        .score-summary-card {
-            background: var(--bg-white);
-            border-radius: var(--border-radius-lg);
-            box-shadow: var(--shadow-lg);
-            padding: 2.5rem;
-            text-align: center;
-            margin-bottom: 2rem;
-            border: 1px solid var(--border-color);
-        }
-        
-        .score-display {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 1.5rem;
-            margin-bottom: 2.5rem;
-        }
-        
-        .chart-container {
-            position: relative;
-            width: 180px;
-            height: 180px;
-        }
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      padding-top: 20px;
+      border-top: 1.5px solid var(--ls-border-soft);
+    }
 
-        #scoreChart {
-            position: absolute;
-            top: 0; left: 0;
-        }
+    .result-item {
+      margin-bottom: 16px;
+      padding: 20px 22px;
+      border-radius: var(--ls-radius-md);
+      background: var(--ls-white);
+      border: 1.5px solid var(--ls-ink);
+      border-left-width: 6px;
+      box-shadow: var(--ls-shadow-sm);
+    }
 
-        .score-text {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 2.5rem;
-            font-weight: 800;
-            color: var(--primary);
-        }
+    .result-item.correct { border-left-color: var(--ls-green); }
+    .result-item.incorrect { border-left-color: var(--ls-danger); }
 
-        .summary-text h1 {
-            font-size: 2rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin-bottom: 0.5rem;
-        }
-        
-        .summary-text p {
-            font-size: 1.1rem;
-        }
+    .question {
+      font-family: var(--ls-font-display);
+      font-weight: 700;
+      color: var(--ls-ink);
+      margin-bottom: 10px;
+      font-size: 1.05rem;
+    }
 
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1.5rem;
-            border-top: 1px solid var(--border-color);
-            padding-top: 2rem;
-        }
+    .answer-pill {
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
 
-        .stat-item {
-            background: var(--bg-light);
-            padding: 1.5rem;
-            border-radius: var(--border-radius);
-            text-align: center;
-        }
-        
-        .stat-item i {
-            font-size: 1.5rem;
-            margin-bottom: 0.5rem;
-        }
-        
-        .stat-item .value {
-            font-size: 1.75rem;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
-        
-        .stat-item .label {
-            font-size: 0.9rem;
-            color: var(--text-secondary);
-        }
+    .answer-correct { background: var(--ls-green-soft); color: #065F46; }
+    .answer-incorrect { background: var(--ls-danger-soft); color: #991B1B; }
+    .answer-neutral { background: var(--ls-surface); color: var(--ls-ink); border: 1px solid var(--ls-border-mid); }
 
-        .result-item {
-            margin-bottom: 1.5rem;
-            padding: 1.5rem;
-            border-radius: var(--border-radius);
-            background-color: var(--bg-white);
-            box-shadow: var(--shadow-md);
-            border-left: 5px solid;
-            transition: var(--transition);
-        }
+    .resource-cta {
+      background: var(--ls-nav-bg);
+      color: var(--ls-white);
+      border: 2px solid var(--ls-ink);
+      border-radius: 20px;
+      padding: 32px;
+      text-align: center;
+      margin-top: 26px;
+      box-shadow: 5px 5px 0 var(--ls-purple);
+    }
 
-        .result-item:hover {
-            transform: translateY(-4px);
-            box-shadow: var(--shadow-lg);
-        }
-        
-        .result-item.correct { border-color: var(--success); }
-        .result-item.incorrect { border-color: var(--danger); }
+    .resource-cta h2 {
+      color: var(--ls-white);
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
 
-        .question {
-            font-weight: 600;
-            margin-bottom: 1rem;
-            color: var(--text-primary);
-            font-size: 1.1rem;
-        }
-        
-        .answer {
-            margin-top: 0.75rem;
-            padding-left: 1rem;
-            border-left: 2px solid var(--border-color);
-            font-size: 1rem;
-        }
-        
-        .answer-correct { color: var(--success); font-weight: 500; }
-        .answer-incorrect { color: var(--danger); font-weight: 500; }
-        
-        .resource-cta {
-            background: var(--gradient-primary);
-            padding: 2.5rem;
-            border-radius: var(--border-radius-lg);
-            text-align: center;
-            margin-top: 2rem;
-            box-shadow: var(--shadow-lg);
-        }
+    .resource-cta p {
+      color: #D1D5DB;
+      max-width: 560px;
+      margin: 0 auto 22px;
+    }
 
-        .resource-cta h2 {
-            color: white;
-            font-size: 1.8rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-        }
-        
-        .resource-cta p {
-            color: rgba(255, 255, 255, 0.8);
-            margin-bottom: 2rem;
-        }
-
-        .btn-generate {
-            padding: 1rem 2.5rem;
-            font-size: 1.1rem;
-            background-color: white;
-            color: var(--primary);
-            border: none;
-            border-radius: var(--border-radius);
-            cursor: pointer;
-            transition: var(--transition);
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.75rem;
-            box-shadow: var(--shadow-md);
-        }
-
-        .btn-generate:hover {
-            background-color: var(--primary-light);
-            transform: translateY(-3px);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .btn-generate:disabled {
-            opacity: 0.7;
-            cursor: not-allowed;
-        }
-        
-        .spinner {
-            width: 20px;
-            height: 20px;
-            border: 2px solid rgba(67, 97, 238, 0.3);
-            border-radius: 50%;
-            border-top-color: var(--primary);
-            animation: spin 1s ease-in-out infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .mobile-menu-btn { display: block; }
-            .nav-links {
-                position: absolute; top: 100%; left: 0; width: 100%; background: #fff;
-                flex-direction: column; gap: 0; padding: 1rem 0; box-shadow: 0 5px 10px rgba(0,0,0,0.1);
-                display: none;
-            }
-            .nav-links.active { display: flex; }
-            .nav-links a { padding: 1rem; width: 100%; text-align: center; }
-            .nav-links .btn { margin: 0.5rem auto; display: block; width: 80%; text-align: center; }
-            .results-container { padding: 0 1rem; }
-            .score-summary-card { padding: 1.5rem; }
-            .stats-grid { grid-template-columns: 1fr; }
-        }
-    </style>
+    @media (max-width: 680px) {
+      .summary-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="container nav-container">
-            <a href="/" class="logo">LearnSmart</a>
-            <button class="mobile-menu-btn" id="mobileMenuBtn">
-                <i class="fas fa-bars"></i>
-            </button>
-            <div class="nav-links" id="navLinks">
-                <a href="/notes">Notes</a>
-                <a href="/todo">To-Do</a>
-                <% if (currentUser) { %>
-                    <a href="/dashboard" class="btn btn-primary">Dashboard</a>
-                    <a href="/logout" class="btn btn-outline">Logout</a>
-                <% } else { %>
-                    <a href="/login" class="btn btn-outline">Login</a>
-                <% } %>
-            </div>
-        </div>
-    </nav>
+  <%- include('partials/navbar.ejs', { activePage: 'quiz' }) %>
 
-    <div class="container results-container">
-        <div class="score-summary-card">
-            <div class="score-display">
-                <div class="chart-container">
-                    <canvas id="scoreChart"></canvas>
-                    <div class="score-text"><%= Math.round((score / total) * 100) %>%</div>
-                </div>
-                <div class="summary-text">
-                    <h1>Quiz Complete!</h1>
-                    <p>You scored <strong><%= score %></strong> out of <strong><%= total %></strong> on the <%= topic %> quiz.</p>
-                </div>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-item">
-                    <i class="fas fa-check-circle" style="color: var(--success);"></i>
-                    <div class="value"><%= score %></div>
-                    <div class="label">Correct Answers</div>
-                </div>
-                <div class="stat-item">
-                    <i class="fas fa-times-circle" style="color: var(--danger);"></i>
-                    <div class="value"><%= total - score %></div>
-                    <div class="label">Incorrect Answers</div>
-                </div>
-                <div class="stat-item">
-                    <i class="fas fa-bullseye" style="color: var(--primary);"></i>
-                    <div class="value"><%= Math.round((score / total) * 100) %>%</div>
-                    <div class="label">Accuracy</div>
-                </div>
-            </div>
+  <main class="ls-page-main">
+    <div class="results-wrap">
+      <section class="ls-hero-banner" aria-label="Quiz summary header">
+        <div class="ls-hero-flex">
+          <div>
+            <span class="ls-pill ls-pill-purple"><i class="fas fa-award"></i> Quiz Complete</span>
+            <h1 class="ls-hero-title"><%= topic %> Results</h1>
+            <p class="ls-hero-subtitle">You scored <strong><%= score %></strong> out of <strong><%= total %></strong> questions cleanly verified on the server.</p>
+          </div>
+          <a href="/dashboard" class="ls-btn ls-btn-white"><i class="fas fa-th-large"></i> Dashboard</a>
         </div>
-        
+      </section>
+
+      <section class="ls-card score-summary-card" aria-label="Score breakdown">
+        <div class="score-display">
+          <div class="chart-container">
+            <canvas id="scoreChart"></canvas>
+            <div class="score-text"><%= total > 0 ? Math.round((score / total) * 100) : 0 %>%</div>
+          </div>
+          <div style="text-align: left; max-width: 420px;">
+            <span class="ls-pill ls-pill-orange" style="margin-bottom: 10px;"><i class="fas fa-bullseye"></i> Verified Summary</span>
+            <h2 style="font-size: 1.5rem; margin-bottom: 6px;">Performance Overview</h2>
+            <p style="color: var(--ls-muted);">Review each answer below or generate an AI-personalized study plan focused on the concepts you missed.</p>
+          </div>
+        </div>
+
+        <div class="summary-stats">
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-green"><i class="fas fa-check-circle"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= score %></div>
+                <div class="ls-stat-label">Correct</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-red"><i class="fas fa-times-circle"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= total - score %></div>
+                <div class="ls-stat-label">Incorrect</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ls-stat-card highlight-purple">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-purple"><i class="fas fa-bullseye"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= total > 0 ? Math.round((score / total) * 100) : 0 %>%</div>
+                <div class="ls-stat-label">Accuracy</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Question review">
         <% results.forEach(r => { %>
-            <div class="result-item <%= r.isCorrect ? 'correct' : 'incorrect' %>">
-                <div class="question">
-                    <i class="fas <%= r.isCorrect ? 'fa-check' : 'fa-times' %>"></i>
-                    Q<%= r.questionNumber %>: <%= r.question %>
-                </div>
-                <% if (r.isCorrect) { %>
-                    <div class="answer answer-correct">
-                        Your answer was correct: <strong><%= r.yourAnswer %></strong>
-                    </div>
-                <% } else { %>
-                    <div class="answer answer-incorrect">
-                        Your answer: <strong><%= r.yourAnswer %></strong>
-                    </div>
-                    <div class="answer">
-                        Correct answer: <strong><%= r.correctAnswer %></strong>
-                    </div>
-                <% } %>
+          <article class="result-item <%= r.isCorrect ? 'correct' : 'incorrect' %>">
+            <div class="question">
+              <i class="fas <%= r.isCorrect ? 'fa-check-circle' : 'fa-times-circle' %>" style="color: <%= r.isCorrect ? '#059669' : '#DC2626' %>; margin-right: 6px;"></i>
+              Q<%= r.questionNumber %>: <%= r.question %>
             </div>
+            <% if (r.isCorrect) { %>
+              <div class="answer-pill answer-correct">
+                Your answer was correct: <strong><%= r.yourAnswer %></strong>
+              </div>
+            <% } else { %>
+              <div class="answer-pill answer-incorrect">
+                Your answer: <strong><%= r.yourAnswer %></strong>
+              </div>
+              <div class="answer-pill answer-neutral">
+                Correct answer: <strong><%= r.correctAnswer %></strong>
+              </div>
+            <% } %>
+          </article>
         <% }) %>
-        
-        <div class="resource-cta">
-            <h2>Ready for the Next Step?</h2>
-            <p>Let our AI analyze your results and generate personalized learning materials to help you master this topic.</p>
-            <form action="/generate-resource" method="POST" id="resourceForm">
-                <input type="hidden" name="topic" value="<%= topic %>">
-                <input type="hidden" name="quizResults" value='<%= JSON.stringify(results) %>'>
-                <button type="submit" class="btn-generate" id="generateBtn">
-                    <i class="fas fa-magic"></i>
-                    <span>Generate Learning Resources</span>
-                </button>
-            </form>
-        </div>
+      </section>
+
+      <section class="resource-cta" aria-label="Generate personalized learning plan">
+        <h2>Ready for the Next Step?</h2>
+        <p>Let LearnSmart AI analyze your answers and build a targeted study roadmap to strengthen your weak spots.</p>
+        <form action="/generate-resource" method="POST" id="resourceForm">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <input type="hidden" name="topic" value="<%= topic %>">
+          <input type="hidden" name="quizResults" value="<%= JSON.stringify(results) %>">
+          <button type="submit" class="ls-btn ls-btn-orange" id="generateBtn" style="padding: 14px 28px; font-size: 1rem;">
+            <i class="fas fa-magic"></i>
+            <span>Generate Learning Resources</span>
+          </button>
+        </form>
+      </section>
     </div>
+  </main>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // --- Mobile menu toggle ---
-            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-            const navLinks = document.getElementById('navLinks');
-            mobileMenuBtn.addEventListener('click', () => {
-                navLinks.classList.toggle('active');
-            });
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const scoreValue = <%= score %>;
+      const totalValue = <%= total %>;
+      const scorePercentage = totalValue > 0 ? (scoreValue / totalValue) * 100 : 0;
+      const remainingPercentage = 100 - scorePercentage;
 
-            // --- Score Donut Chart ---
-            const scoreValue = <%= score %>;
-            const totalValue = <%= total %>;
-            const scorePercentage = (scoreValue / totalValue) * 100;
-            const remainingPercentage = 100 - scorePercentage;
-            
-            const ctx = document.getElementById('scoreChart').getContext('2d');
-            new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    datasets: [{
-                        data: [scorePercentage, remainingPercentage],
-                        backgroundColor: ['#4361ee', '#e5e7eb'],
-                        borderWidth: 0,
-                        borderRadius: 20
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '80%',
-                    plugins: {
-                        tooltip: { enabled: false }
-                    },
-                    animation: {
-                        animateRotate: true,
-                        duration: 1500
-                    }
-                }
-            });
+      const ctx = document.getElementById('scoreChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          datasets: [{
+            data: [scorePercentage, remainingPercentage],
+            backgroundColor: ['#6420FF', '#E5E7EB'],
+            borderColor: '#111827',
+            borderWidth: 1.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '74%',
+          plugins: { tooltip: { enabled: false } },
+          animation: { animateRotate: true, duration: 900 }
+        }
+      });
 
-            // --- Form submission loading state ---
-            const resourceForm = document.getElementById('resourceForm');
-            const generateBtn = document.getElementById('generateBtn');
-            
-            resourceForm.addEventListener('submit', () => {
-                generateBtn.disabled = true;
-                generateBtn.innerHTML = `
-                    <div class="spinner"></div>
-                    <span>Analyzing Results...</span>
-                `;
-            });
+      const resourceForm = document.getElementById('resourceForm');
+      const generateBtn = document.getElementById('generateBtn');
+      if (resourceForm && generateBtn) {
+        resourceForm.addEventListener('submit', () => {
+          generateBtn.disabled = true;
+          generateBtn.innerHTML = `<div class="ls-spinner"></div><span>Analyzing Results...</span>`;
         });
-    </script>
+      }
+    });
+  </script>
 </body>
 </html>

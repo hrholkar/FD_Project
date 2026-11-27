@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics: <%= quiz.title %> | LearnSmart Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <%- include('../partials/head-assets.ejs') %>
+  <%- include('../partials/admin-shell-styles.ejs') %>
+</head>
+<body>
+  <div class="admin-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <%- include('../partials/admin-sidebar.ejs', { adminPage: 'quizzes' }) %>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-sidebar-btn" id="mobileSidebarBtn" aria-label="Toggle admin sidebar" aria-expanded="false">
+            <i class="fas fa-bars"></i>
+          </button>
+          <span class="ls-pill ls-pill-white"><i class="fas fa-chart-bar"></i> Institutional Analytics</span>
+        </div>
+        <div class="topbar-right">
+          <a href="/admin/quizzes/<%= quiz._id %>" class="ls-btn ls-btn-white" style="padding: 8px 13px; font-size: 0.82rem;">
+            <i class="fas fa-arrow-left"></i> Quiz Details
+          </a>
+        </div>
+      </header>
+
+      <main class="dashboard-body">
+        <section class="ls-hero-banner">
+          <div class="ls-hero-flex">
+            <div>
+              <span class="ls-pill ls-pill-purple"><i class="fas fa-chart-line"></i> Institutional Report</span>
+              <h1 class="ls-hero-title"><%= quiz.title %></h1>
+              <p class="ls-hero-subtitle"><%= quiz.subject %> • Institutional submissions and question-level accuracy only.</p>
+            </div>
+            <a href="/admin/quizzes" class="ls-btn ls-btn-white">All Institutional Quizzes</a>
+          </div>
+        </section>
+
+        <section class="ls-stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); margin-bottom: 0;">
+          <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-blue"><i class="fas fa-users"></i></div><div><div class="ls-stat-value"><%= metrics.assignedCount %></div><div class="ls-stat-label">Assigned</div></div></div></div>
+          <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-green"><i class="fas fa-check-circle"></i></div><div><div class="ls-stat-value"><%= metrics.completedSubmissions %></div><div class="ls-stat-label">Submissions</div></div></div></div>
+          <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-yellow"><i class="fas fa-hourglass-half"></i></div><div><div class="ls-stat-value"><%= metrics.pendingStudents %></div><div class="ls-stat-label">Pending</div></div></div></div>
+          <div class="ls-stat-card highlight-purple"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-purple"><i class="fas fa-bullseye"></i></div><div><div class="ls-stat-value"><%= metrics.avgScore %>%</div><div class="ls-stat-label">Avg. Score</div></div></div></div>
+          <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-orange"><i class="fas fa-trophy"></i></div><div><div class="ls-stat-value"><%= metrics.highestScore %>%</div><div class="ls-stat-label">Highest</div></div></div></div>
+          <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-red"><i class="fas fa-chart-area"></i></div><div><div class="ls-stat-value"><%= metrics.lowestScore %>%</div><div class="ls-stat-label">Lowest</div></div></div></div>
+          <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-green"><i class="fas fa-award"></i></div><div><div class="ls-stat-value"><%= metrics.passRate %>%</div><div class="ls-stat-label">Pass Rate</div></div></div></div>
+          <div class="ls-stat-card"><div class="ls-stat-left"><div class="ls-stat-icon ls-icon-blue"><i class="fas fa-tasks"></i></div><div><div class="ls-stat-value"><%= metrics.completionRate %>%</div><div class="ls-stat-label">Completion</div></div></div></div>
+        </section>
+
+        <section class="ls-card">
+          <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 14px;">Question Error Rate Breakdown</h2>
+          <div class="table-wrap">
+            <table class="ls-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Topic</th>
+                  <th>Question</th>
+                  <th>Attempts</th>
+                  <th>Incorrect</th>
+                  <th>Error Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% weakQuestions.forEach(wq => { %>
+                  <tr>
+                    <td><strong>Q<%= wq.index %></strong></td>
+                    <td><%= wq.topic %></td>
+                    <td><%= wq.question %></td>
+                    <td><%= wq.attempts %></td>
+                    <td><%= wq.incorrect %></td>
+                    <td><span class="ls-pill <%= wq.errorRate >= 50 ? 'ls-pill-orange' : 'ls-pill-white' %>"><%= wq.errorRate %>%</span></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ls-card">
+          <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 14px;">Submitted Attempts (<%= submitted.length %>)</h2>
+          <% if (submitted.length === 0) { %>
+            <p style="color: var(--ls-muted);">No students have submitted this institutional quiz yet.</p>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="ls-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Email</th>
+                    <th>Attempt</th>
+                    <th>Marks</th>
+                    <th>Percentage</th>
+                    <th>Outcome</th>
+                    <th>Submitted At</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% submitted.forEach(sub => { %>
+                    <tr>
+                      <td><strong><%= sub.studentId ? sub.studentId.username : 'Student' %></strong></td>
+                      <td><%= sub.studentId ? sub.studentId.email : '—' %></td>
+                      <td>#<%= sub.attemptNumber %></td>
+                      <td><%= sub.marksObtained %> / <%= sub.totalMarks %></td>
+                      <td><%= sub.percentage %>%</td>
+                      <td><span class="ls-pill <%= sub.passed ? 'ls-pill-purple' : 'ls-pill-orange' %>"><%= sub.passed ? 'PASS' : 'FAIL' %></span></td>
+                      <td><%= sub.submittedAt ? new Date(sub.submittedAt).toLocaleString('en-US') : '—' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const mobileBtn = document.getElementById('mobileSidebarBtn');
+    function setOpen(v) { sidebar.classList.toggle('open', v); backdrop.classList.toggle('open', v); mobileBtn.setAttribute('aria-expanded', String(v)); }
+    mobileBtn?.addEventListener('click', () => setOpen(!sidebar.classList.contains('open')));
+    backdrop?.addEventListener('click', () => setOpen(false));
+  </script>
+</body>
+</html>

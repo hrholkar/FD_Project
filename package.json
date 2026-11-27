@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "start": "node index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -11,18 +12,20 @@
   "license": "ISC",
   "dependencies": {
     "@google/generative-ai": "^0.15.0",
-    "connect-flash": "^0.1.1",
     "connect-mongo": "^5.1.0",
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.19.2",
     "express-session": "^1.18.0",
-    "mongodb": "^6.8.0",
+    "mammoth": "^1.13.0",
     "mongoose": "^8.5.1",
-    "nodemon": "^3.1.9",
+    "multer": "^2.5.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "passport-local-mongoose": "^8.0.0",
-    "sessions": "^0.0.2-7"
+    "pdf-parse": "^2.4.5"
+  },
+  "devDependencies": {
+    "nodemon": "3.1.11"
   }
 }

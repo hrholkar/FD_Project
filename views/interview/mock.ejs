@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Mock Technical Interview | LearnSmart</title>
+    <%- include('../partials/head-assets') %>
+</head>
+<body>
+    <%- include('../partials/navbar', { activePage: 'interview' }) %>
+
+    <main class="ls-page-main">
+        <%- include('../partials/interview-subnav', { interviewTab: 'mock' }) %>
+
+        <section class="ls-hero-banner" style="margin-bottom:24px;">
+            <span class="ls-pill ls-pill-purple"><i class="fas fa-comments"></i> Multi-Turn Interview Simulator</span>
+            <h1 class="ls-hero-title" style="margin-top:10px;">AI Mock Technical Interview</h1>
+            <p class="ls-hero-subtitle">Answer progressive interviewer questions, receive criteria-based scoring, adaptive follow-ups, and a comprehensive final placement scorecard.</p>
+        </section>
+
+        <% if (error) { %>
+            <div class="ls-alert ls-alert-danger" style="margin-bottom:20px;"><i class="fas fa-circle-exclamation"></i> <%= error %></div>
+        <% } %>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; align-items:start;">
+            <div>
+                <div class="ls-card" style="margin-bottom:20px;">
+                    <h2 style="font-size:1.1rem; font-weight:800; margin-bottom:14px;">Start New Mock Session</h2>
+                    <form id="mockStartForm" action="/interview/mock/start" method="POST" style="display:flex; flex-direction:column; gap:12px;">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <div>
+                            <label class="ls-label" for="targetRole">Target Role</label>
+                            <select class="ls-select" id="targetRole" name="targetRole">
+                                <% roles.forEach(function(r) { %>
+                                    <option value="<%= r %>"><%= r %></option>
+                                <% }) %>
+                                <option value="Other">Other Role</option>
+                            </select>
+                        </div>
+                        <div id="customRoleWrap" style="display:none;">
+                            <label class="ls-label" for="customRole">Custom Role Title</label>
+                            <input class="ls-input" type="text" id="customRole" name="customRole" placeholder="e.g. Cloud Security Engineer">
+                        </div>
+                        <div>
+                            <label class="ls-label" for="experienceLevel">Experience Level</label>
+                            <select class="ls-select" id="experienceLevel" name="experienceLevel">
+                                <option value="Fresher / Campus Placement" selected>Fresher / Campus Placement</option>
+                                <option value="Internship">Internship</option>
+                                <option value="Junior (1-2 yrs)">Junior (1-2 yrs)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ls-label" for="difficulty">Interview Difficulty</label>
+                            <select class="ls-select" id="difficulty" name="difficulty">
+                                <option value="Easy">Easy (Foundational)</option>
+                                <option value="Medium" selected>Medium (Standard Placement)</option>
+                                <option value="Hard">Hard (Deep System &amp; Edge Cases)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ls-label" for="durationMinutes">Session Length</label>
+                            <select class="ls-select" id="durationMinutes" name="durationMinutes">
+                                <option value="15">Quick (3 questions / ~15 mins)</option>
+                                <option value="30">Full Round (5 questions / ~30 mins)</option>
+                            </select>
+                        </div>
+                        <button id="mockStartBtn" type="submit" class="ls-btn ls-btn-purple"><i class="fas fa-play"></i> Launch Mock Interview</button>
+                    </form>
+                </div>
+
+                <div class="ls-card">
+                    <h2 style="font-size:1.05rem; font-weight:800; margin-bottom:12px;">Your Mock History</h2>
+                    <% if (!sessions || sessions.length === 0) { %>
+                        <p style="color:#6B7280; font-size:0.9rem; margin:0;">No sessions started yet.</p>
+                    <% } else { %>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <% sessions.forEach(function(s) { %>
+                                <a href="/interview/mock/<%= s._id %>"
+                                   style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:1.5px solid <%= (activeSession && String(activeSession._id) === String(s._id)) ? '#6420FF' : '#E5E7EB' %>; border-radius:10px; text-decoration:none; color:#111827; background:#fff;">
+                                    <div>
+                                        <div style="font-weight:700; font-size:0.9rem;"><%= s.targetRole %></div>
+                                        <div style="font-size:0.78rem; color:#6B7280;"><%= (s.turns || []).length %>/<%= s.maxQuestions %> questions</div>
+                                    </div>
+                                    <span class="ls-pill <%= s.status === 'completed' ? 'ls-pill-green' : 'ls-pill-yellow' %>">
+                                        <%= s.status === 'completed' && s.finalReport ? (s.finalReport.overallScore + '/100') : s.status %>
+                                    </span>
+                                </a>
+                            <% }) %>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+
+            <div class="ls-card" style="grid-column:span 2 / auto;">
+                <% if (!activeSession) { %>
+                    <div class="ls-empty-state" style="padding:36px 20px;">
+                        <h3 style="font-weight:800; margin-bottom:8px;">Ready When You Are</h3>
+                        <p style="color:#6B7280; max-width:460px; margin:0 auto;">Select a target role and launch a mock interview on the left, or open any previous session to inspect turn-by-turn evaluations.</p>
+                    </div>
+                <% } else { %>
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid #E5E7EB; padding-bottom:12px; margin-bottom:16px;">
+                        <div>
+                            <h2 style="font-size:1.2rem; font-weight:800; margin:0;"><%= activeSession.targetRole %> Mock Round</h2>
+                            <div style="font-size:0.84rem; color:#6B7280;"><%= activeSession.experienceLevel %> &bull; <%= activeSession.difficulty || 'Medium' %> Difficulty &bull; Max <%= activeSession.maxQuestions %> Questions</div>
+                        </div>
+                        <span class="ls-pill <%= activeSession.status === 'completed' ? 'ls-pill-green' : 'ls-pill-purple' %>">
+                            <%= activeSession.status === 'completed' ? 'Completed' : 'In Progress' %>
+                        </span>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:16px;">
+                        <% (activeSession.turns || []).forEach(function(turn) { %>
+                            <div style="border:1.5px solid #E5E7EB; border-radius:12px; padding:14px; background:#FAFAFA;">
+                                <div style="font-weight:800; color:#6420FF; font-size:0.85rem; margin-bottom:6px;">QUESTION <%= turn.questionNumber %></div>
+                                <p style="font-weight:700; font-size:1rem; margin:0 0 10px; color:#111827;"><%= turn.question %></p>
+
+                                <% if (turn.answer) { %>
+                                    <div style="background:#fff; border:1px solid #D1D5DB; border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+                                        <div style="font-size:0.78rem; font-weight:700; color:#6B7280; margin-bottom:4px;">YOUR ANSWER</div>
+                                        <p style="margin:0; white-space:pre-wrap; font-size:0.93rem;"><%= turn.answer %></p>
+                                    </div>
+                                <% } %>
+
+                                <% if (turn.evaluation) { %>
+                                    <div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:12px;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                            <strong style="color:#4C1D95;">Interviewer Evaluation</strong>
+                                            <span class="ls-pill ls-pill-purple">Score: <%= turn.evaluation.score %>/100</span>
+                                        </div>
+                                        <p style="margin:0 0 8px; font-size:0.92rem;"><%= turn.evaluation.feedback %></p>
+                                        <% if (turn.evaluation.suggestedAnswer) { %>
+                                            <div style="font-size:0.88rem; color:#374151; margin-top:6px;">
+                                                <strong>Model Answer:</strong> <%= turn.evaluation.suggestedAnswer %>
+                                            </div>
+                                        <% } %>
+                                    </div>
+                                <% } %>
+                            </div>
+                        <% }) %>
+                    </div>
+
+                    <% if (activeSession.status === 'in_progress') { %>
+                        <form id="mockAnswerForm" action="/interview/mock/<%= activeSession._id %>/answer" method="POST" style="margin-top:18px; border-top:1.5px solid #E5E7EB; padding-top:16px;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <label class="ls-label" for="answer">Your Answer to Question <%= (activeSession.turns || []).length %></label>
+                            <textarea class="ls-textarea" id="answer" name="answer" rows="5" required placeholder="Explain your approach clearly with examples, trade-offs, and time/space complexity..."><%= typeof draftAnswer !== 'undefined' && draftAnswer ? draftAnswer : '' %></textarea>
+                            <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+                                <button id="mockAnswerBtn" type="submit" class="ls-btn ls-btn-purple"><i class="fas fa-paper-plane"></i> Submit Answer &amp; Continue</button>
+                            </div>
+                        </form>
+                    <% } else if (activeSession.finalReport) { %>
+                        <div style="margin-top:20px; background:#FFFBEB; border:2px solid #FDE047; border-radius:14px; padding:18px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                <h3 style="font-size:1.15rem; font-weight:800; margin:0;">Final Mock Scorecard</h3>
+                                <span class="ls-pill ls-pill-green" style="font-size:0.95rem;"><%= activeSession.finalReport.overallScore %>/100 Overall</span>
+                            </div>
+                            <p style="margin:0 0 12px; font-size:0.94rem;"><%= activeSession.finalReport.summary %></p>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; font-size:0.9rem;">
+                                <div>
+                                    <strong>Key Strengths</strong>
+                                    <ul style="margin:6px 0 0 18px;">
+                                        <% (activeSession.finalReport.strengths || []).forEach(function(item) { %>
+                                            <li><%= item %></li>
+                                        <% }) %>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <strong>Areas to Improve</strong>
+                                    <ul style="margin:6px 0 0 18px;">
+                                        <% (activeSession.finalReport.weaknesses || []).forEach(function(item) { %>
+                                            <li><%= item %></li>
+                                        <% }) %>
+                                    </ul>
+                                </div>
+                            </div>
+                            <% if (Array.isArray(activeSession.finalReport.recommendations) && activeSession.finalReport.recommendations.length > 0) { %>
+                                <div style="margin-top:12px; font-size:0.9rem;">
+                                    <strong>Action Plan:</strong>
+                                    <ul style="margin:6px 0 0 18px;">
+                                        <% activeSession.finalReport.recommendations.forEach(function(rec) { %>
+                                            <li><%= rec %></li>
+                                        <% }) %>
+                                    </ul>
+                                </div>
+                            <% } %>
+                        </div>
+                    <% } %>
+                <% } %>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function() {
+            const roleSelect = document.getElementById('targetRole');
+            const customWrap = document.getElementById('customRoleWrap');
+            if (roleSelect && customWrap) {
+                const syncCustom = () => {
+                    customWrap.style.display = roleSelect.value === 'Other' ? 'block' : 'none';
+                };
+                roleSelect.addEventListener('change', syncCustom);
+                syncCustom();
+            }
+            const msForm = document.getElementById('mockStartForm');
+            const msBtn = document.getElementById('mockStartBtn');
+            msForm?.addEventListener('submit', () => {
+                if (msBtn) { msBtn.disabled = true; msBtn.innerHTML = '<span class="ls-spinner"></span> Starting Round...'; }
+            });
+            const maForm = document.getElementById('mockAnswerForm');
+            const maBtn = document.getElementById('mockAnswerBtn');
+            maForm?.addEventListener('submit', () => {
+                if (maBtn) { maBtn.disabled = true; maBtn.innerHTML = '<span class="ls-spinner"></span> Evaluating Answer...'; }
+            });
+        })();
+    </script>
+</body>
+</html>

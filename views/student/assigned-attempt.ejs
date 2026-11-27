@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= quizTitle %> | Institutional Assessment</title>
+  <%- include('../partials/head-assets.ejs') %>
+  <style>
+    .attempt-wrap { max-width: 860px; margin: 0 auto; }
+    .question-block {
+      background: var(--ls-white);
+      padding: 24px;
+      border-radius: 18px;
+      border: 1.5px solid var(--ls-ink);
+      margin-bottom: 18px;
+      box-shadow: var(--ls-shadow-sm);
+    }
+    .option-item { position: relative; margin-bottom: 10px; }
+    input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .option-label {
+      display: flex; align-items: center; gap: 12px; padding: 12px 15px;
+      border: 1.5px solid var(--ls-ink); border-radius: 12px; background: var(--ls-surface);
+      cursor: pointer; font-weight: 600; transition: var(--ls-transition);
+    }
+    input[type="radio"]:checked + .option-label {
+      background: var(--ls-purple); color: #ffffff; box-shadow: 3px 3px 0 var(--ls-ink);
+    }
+    input[type="radio"]:focus-visible + .option-label { outline: 3px solid var(--ls-purple); outline-offset: 2px; }
+    .option-prefix {
+      width: 28px; height: 28px; border-radius: 7px; background: #ffffff; color: var(--ls-ink);
+      border: 1.5px solid var(--ls-ink); display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.84rem; flex-shrink: 0;
+    }
+    input[type="radio"]:checked + .option-label .option-prefix { background: var(--ls-yellow); }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navbar.ejs', { activePage: 'assigned' }) %>
+
+  <main class="ls-page-main">
+    <div class="attempt-wrap">
+      <section class="ls-hero-banner">
+        <div class="ls-hero-flex">
+          <div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <span class="ls-pill ls-pill-purple"><i class="fas fa-university"></i> <%= quizSubject %></span>
+              <span class="ls-pill ls-pill-white"><%= questions.length %> Questions • <%= totalMarks %> Marks</span>
+              <span class="ls-pill ls-pill-orange" id="timerBadge"><i class="fas fa-clock"></i> <span id="timerText"><%= durationMinutes %>m remaining</span></span>
+            </div>
+            <h1 class="ls-hero-title"><%= quizTitle %></h1>
+            <% if (instructions) { %>
+              <p class="ls-hero-subtitle"><%= instructions %></p>
+            <% } %>
+          </div>
+        </div>
+      </section>
+
+      <form action="/assigned-quizzes/<%= assignment._id %>/submit" method="POST" id="instQuizForm">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="attemptId" value="<%= attempt._id %>">
+
+        <% questions.forEach((q, idx) => { %>
+          <fieldset class="question-block">
+            <legend class="ls-pill ls-pill-yellow" style="padding: 4px 12px;">
+              Question <%= idx + 1 %> of <%= questions.length %> (<%= q.marks %> mark<%= q.marks === 1 ? '' : 's' %>)
+            </legend>
+            <div style="font-family: var(--ls-font-display); font-size: 1.12rem; font-weight: 700; margin: 12px 0 16px;">
+              <%= q.question %>
+            </div>
+            <div>
+              <% q.options.forEach((opt, oi) => { %>
+                <div class="option-item">
+                  <input type="radio" id="q<%= idx %>_<%= oi %>" name="q<%= idx %>" value="<%= opt %>">
+                  <label class="option-label" for="q<%= idx %>_<%= oi %>">
+                    <span class="option-prefix"><%= String.fromCharCode(65 + oi) %></span>
+                    <span><%= opt %></span>
+                  </label>
+                </div>
+              <% }) %>
+            </div>
+          </fieldset>
+        <% }) %>
+
+        <div style="text-align: center; margin-top: 24px;">
+          <button type="submit" class="ls-btn ls-btn-purple" style="padding: 14px 36px; font-size: 1rem;">
+            <i class="fas fa-paper-plane"></i> Submit Institutional Assessment
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const deadlineIso = "<%= deadlineIso %>";
+    const timerText = document.getElementById('timerText');
+    if (deadlineIso && timerText) {
+      const endMs = new Date(deadlineIso).getTime();
+      const tick = () => {
+        const diff = Math.max(0, Math.floor((endMs - Date.now()) / 1000));
+        const mins = Math.floor(diff / 60);
+        const secs = diff % 60;
+        timerText.textContent = `${mins}m ${String(secs).padStart(2, '0')}s left`;
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+  </script>
+</body>
+</html>

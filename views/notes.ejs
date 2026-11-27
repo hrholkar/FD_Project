@@ -2,201 +2,195 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>📝 Notes Dashboard | LearnSmart</title>
+  <title>Notes | LearnSmart</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
-
+  <%- include('partials/head-assets.ejs') %>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    .navbar {
-      background: #fff;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-      padding: 1rem 0;
-      position: relative;
-    }
-
-    .container {
-      max-width: 1200px;
+    .notes-layout {
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: start;
     }
 
-    .nav-container {
+    .notes-form-card {
+      padding: 24px;
+      position: sticky;
+      top: 86px;
+    }
+
+    .notes-form-card h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 16px;
       display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .note-card {
+      background: var(--ls-white);
+      border: 1.5px solid var(--ls-ink);
+      border-radius: var(--ls-radius-md);
+      padding: 20px;
+      box-shadow: var(--ls-shadow-sm);
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      align-items: center;
+      gap: 14px;
+      transition: var(--ls-transition);
     }
 
-    .logo {
-      font-size: 1.5rem;
-      font-weight: bold;
-      color: #2c3e50;
-      text-decoration: none;
+    .note-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 4px 4px 0 var(--ls-ink);
     }
 
-    .nav-links {
+    .note-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--ls-ink);
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .note-body {
+      color: var(--ls-muted);
+      font-size: 0.93rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .note-meta {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ls-subtle);
+      margin-top: 8px;
+    }
+
+    .note-actions {
       display: flex;
-      gap: 2rem;
       align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--ls-border-soft);
+      flex-wrap: wrap;
     }
 
-    .nav-links a {
-      text-decoration: none;
-      color: #2c3e50;
-      transition: color 0.3s ease;
+    .note-action-btn {
+      padding: 7px 12px;
+      font-size: 0.82rem;
     }
 
-    .nav-links a:hover {
-      color: #3498db;
-    }
-
-    .mobile-menu-btn {
-      display: none;
-      background: none;
-      border: none;
-      font-size: 1.5rem;
-      cursor: pointer;
-      color: #2c3e50;
-    }
-
-    .cta-button {
-      display: inline-block;
-      padding: 0.5rem 1.2rem;
-      background: #3498db;
-      color: white;
-      text-decoration: none;
-      border-radius: 5px;
-      transition: background 0.3s ease;
-    }
-
-    .cta-button:hover {
-      background: #2980b9;
-    }
-
-    .nav-links .login-button {
-      text-decoration: none;
-      border: 2px solid #2c3e50;
-      border-radius: 5px;
-      padding: 8px 15px;
-      display: inline-block;
-    }
-
-    @media (max-width: 768px) {
-      .mobile-menu-btn {
-        display: block;
+    @media (max-width: 900px) {
+      .notes-layout {
+        grid-template-columns: 1fr;
       }
 
-      .nav-links {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        width: 100%;
-        background: #fff;
-        flex-direction: column;
-        gap: 0;
-        padding: 1rem 0;
-        box-shadow: 0 5px 10px rgba(0,0,0,0.1);
-        display: none;
-      }
-
-      .nav-links.active {
-        display: flex;
-      }
-
-      .nav-links a {
-        padding: 1rem;
-        width: 100%;
-        text-align: center;
-      }
-
-      .nav-links .cta-button,
-      .nav-links .login-button {
-        margin: 0.5rem auto;
-        display: block;
-        width: 80%;
-        text-align: center;
+      .notes-form-card {
+        position: static;
       }
     }
   </style>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans">
+<body>
+  <%- include('partials/navbar.ejs', { activePage: 'notes' }) %>
 
-  <!-- Navbar -->
-  <nav class="navbar">
-    <div class="container nav-container">
-      <a href="/" class="logo">LearnSmart</a>
-      <button class="mobile-menu-btn" id="mobileMenuBtn">
-        <i class="fas fa-bars"></i>
-      </button>
-      <div class="nav-links" id="navLinks">
-        <a href="/notes">Notes</a>
-        <a href="/todo">To-Do</a>
-        <% if (currentUser) { %>
-          <a href="/dashboard" class="cta-button">Dashboard</a>
-          <a href="/logout" class="login-button">Logout</a>
-        <% } else { %>
-          <a href="/login" class="login-button">Login</a>
-        <% } %>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Notes Dashboard Content -->
-  <div class="max-w-3xl mx-auto mt-10 p-6 bg-white rounded shadow">
-    <h1 class="text-3xl font-bold mb-6 text-indigo-600 text-center">📝 Your Notes</h1>
-
-    <!-- Form to Add New Note -->
-    <form action="/notes" method="POST" class="mb-8 space-y-4">
-      <input type="text" name="title" placeholder="Title" required class="border p-2 w-full rounded" />
-      <textarea name="content" placeholder="Write your note..." required class="border p-2 w-full rounded h-24"></textarea>
-      <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">➕ Add Note</button>
-    </form>
-
-    <!-- Display Notes -->
-    <% if (user.notes.length === 0) { %>
-      <p class="text-gray-500">You have no notes yet.</p>
-    <% } else { %>
-      <div class="space-y-4">
-        <% user.notes.forEach((note, index) => { %>
-          <div class="bg-gray-50 p-4 rounded shadow">
-            <h3 class="text-xl font-semibold"><%= note.title %></h3>
-            <p class="text-gray-700 mb-4"><%= note.content %></p>
-            <div class="flex space-x-4">
-              <a href="/notes/edit/<%= index %>" class="text-blue-600 hover:underline">✏️ Edit</a>
-              <form action="/notes/delete/<%= index %>" method="POST" class="inline-block">
-                <button type="submit" class="text-red-600 hover:underline">🗑️ Delete</button>
-              </form>
-            </div>
+  <main class="ls-page-main">
+    <section class="ls-hero-banner" aria-label="Notes Workspace Hero">
+      <div class="ls-hero-flex">
+        <div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <span class="ls-pill ls-pill-purple"><i class="fas fa-sticky-note"></i> Study Notebook</span>
+            <span class="ls-pill ls-pill-white"><%= (user && user.notes) ? user.notes.length : 0 %> Notes Saved</span>
           </div>
-        <% }) %>
+          <h1 class="ls-hero-title">Your Study Notes</h1>
+          <p class="ls-hero-subtitle">Capture key concepts, formulas, and revision summaries in one organized space.</p>
+        </div>
+        <a href="<%= (currentUser && currentUser.isAdmin) ? '/admin/dashboard' : '/dashboard' %>" class="ls-btn ls-btn-white">
+          <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+      </div>
+    </section>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="ls-alert ls-alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle"></i>
+        <span><%= error %></span>
       </div>
     <% } %>
-  </div>
 
-  <script>
-    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-    const navLinks = document.getElementById('navLinks');
+    <div class="notes-layout">
+      <section class="ls-card notes-form-card" aria-label="Add new note">
+        <h2><i class="fas fa-plus-circle" style="color: var(--ls-purple);"></i> Add New Note</h2>
+        <form action="/notes" method="POST" class="field-stack">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" />
+          <div>
+            <label for="noteTitle" class="ls-label">Title</label>
+            <input type="text" id="noteTitle" name="title" placeholder="e.g., Binary Search Trees" aria-label="Note title" required class="ls-input" />
+          </div>
+          <div>
+            <label for="noteContent" class="ls-label">Content</label>
+            <textarea id="noteContent" name="content" placeholder="Write your note..." aria-label="Note content" required rows="5" class="ls-textarea"></textarea>
+          </div>
+          <button type="submit" class="ls-btn ls-btn-purple" style="width: 100%;">
+            <i class="fas fa-plus"></i> Add Note
+          </button>
+        </form>
+      </section>
 
-    mobileMenuBtn.addEventListener('click', () => {
-      navLinks.classList.toggle('active');
-    });
-
-    document.querySelectorAll('.nav-links a').forEach(link => {
-      link.addEventListener('click', () => {
-        if (window.innerWidth <= 768) {
-          navLinks.classList.remove('active');
-        }
-      });
-    });
-  </script>
-
+      <section aria-label="Saved notes">
+        <% if (!user || !user.notes || user.notes.length === 0) { %>
+          <div class="ls-empty-state">
+            <i class="fas fa-note-sticky"></i>
+            <h2 style="font-size: 1.35rem; margin-bottom: 6px;">No Notes Yet</h2>
+            <p style="color: var(--ls-muted);">Use the form to add your first study note.</p>
+          </div>
+        <% } else { %>
+          <div class="notes-grid">
+            <% user.notes.forEach((note, index) => { %>
+              <article class="note-card">
+                <div>
+                  <h3 class="note-title"><%= note.title %></h3>
+                  <p class="note-body"><%= note.content %></p>
+                  <% if (note.createdAt) { %>
+                    <div class="note-meta">
+                      <i class="far fa-calendar-alt"></i>
+                      <%= new Date(note.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %>
+                    </div>
+                  <% } %>
+                </div>
+                <div class="note-actions">
+                  <a href="/notes/edit/<%= index %>" class="ls-btn ls-btn-white note-action-btn">
+                    <i class="fas fa-pen"></i> Edit
+                  </a>
+                  <form action="/notes/delete/<%= index %>" method="POST" style="display: inline;">
+                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" />
+                    <button type="submit" class="ls-btn ls-btn-danger note-action-btn">
+                      <i class="fas fa-trash-alt"></i> Delete
+                    </button>
+                  </form>
+                </div>
+              </article>
+            <% }) %>
+          </div>
+        <% } %>
+      </section>
+    </div>
+  </main>
 </body>
 </html>
-

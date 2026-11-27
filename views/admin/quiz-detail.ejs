@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= quiz.title %> | LearnSmart Admin</title>
+  <%- include('../partials/head-assets.ejs') %>
+  <%- include('../partials/admin-shell-styles.ejs') %>
+  <style>
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .q-preview-item {
+      background: var(--ls-surface);
+      border: 1.5px solid var(--ls-ink);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <%- include('../partials/admin-sidebar.ejs', { adminPage: 'quizzes' }) %>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-sidebar-btn" id="mobileSidebarBtn" aria-label="Toggle admin sidebar" aria-expanded="false">
+            <i class="fas fa-bars"></i>
+          </button>
+          <span class="ls-pill ls-pill-white"><i class="fas fa-clipboard-check"></i> Quiz Details & Assignment</span>
+        </div>
+        <div class="topbar-right">
+          <a href="/admin/quizzes" class="ls-btn ls-btn-white" style="padding: 8px 13px; font-size: 0.82rem;">
+            <i class="fas fa-arrow-left"></i> All Quizzes
+          </a>
+        </div>
+      </header>
+
+      <main class="dashboard-body">
+        <section class="ls-hero-banner">
+          <div class="ls-hero-flex">
+            <div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <span class="ls-pill ls-pill-purple"><%= quiz.subject %></span>
+                <% const lc = quiz.lifecycle || { key: quiz.status || 'draft', label: (quiz.status || 'draft').toUpperCase() }; %>
+                <span class="ls-pill <%= lc.key === 'active' ? 'ls-pill-green' : lc.key === 'overdue' ? 'ls-pill-red' : lc.key === 'scheduled' ? 'ls-pill-purple' : 'ls-pill-white' %>"><%= lc.label.toUpperCase() %></span>
+                <span class="ls-pill ls-pill-white"><%= quiz.educationLevel %> • <%= quiz.difficulty %></span>
+              </div>
+              <h1 class="ls-hero-title"><%= quiz.title %></h1>
+              <p class="ls-hero-subtitle">
+                <%= quiz.description || 'Institutional assessment managed through Admin Quiz Management.' %>
+                <% if (quiz.deadlineFormatted) { %>
+                  <br><strong>Schedule (<%= quiz.timeZone %>):</strong>
+                  <%= quiz.startFormatted ? quiz.startFormatted.display : 'Opens immediately' %> &rarr; <%= quiz.deadlineFormatted.display %>
+                <% } %>
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="/admin/quizzes/<%= quiz._id %>/edit" class="ls-btn ls-btn-white"><i class="fas fa-pen"></i> Edit Quiz</a>
+              <% if (quiz.status !== 'published') { %>
+                <form action="/admin/quizzes/<%= quiz._id %>/publish" method="POST" style="display: inline;">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="ls-btn ls-btn-purple"><i class="fas fa-bullhorn"></i> Publish Now</button>
+                </form>
+              <% } %>
+              <a href="/admin/quizzes/<%= quiz._id %>/analytics" class="ls-btn ls-btn-orange"><i class="fas fa-chart-bar"></i> Analytics</a>
+            </div>
+          </div>
+        </section>
+
+        <% if (flashMsg) { %>
+          <div class="ls-alert ls-alert-success" role="status"><i class="fas fa-check-circle"></i><span><%= flashMsg %></span></div>
+        <% } %>
+        <% if (flashErr) { %>
+          <div class="ls-alert ls-alert-danger" role="alert"><i class="fas fa-exclamation-circle"></i><span><%= flashErr %></span></div>
+        <% } %>
+
+        <section class="ls-stats-grid" style="margin-bottom: 0;">
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-blue"><i class="fas fa-question-circle"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= quiz.questions.length %></div>
+                <div class="ls-stat-label">Questions</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-purple"><i class="fas fa-star"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= quiz.totalMarks %></div>
+                <div class="ls-stat-label">Total Marks</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-orange"><i class="fas fa-clock"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= quiz.durationMinutes %>m</div>
+                <div class="ls-stat-label">Duration</div>
+              </div>
+            </div>
+          </div>
+          <div class="ls-stat-card">
+            <div class="ls-stat-left">
+              <div class="ls-stat-icon ls-icon-green"><i class="fas fa-users"></i></div>
+              <div>
+                <div class="ls-stat-value"><%= assignments.length %></div>
+                <div class="ls-stat-label">Assigned Students</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Schedule & Reschedule Assessment Card -->
+        <section class="ls-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+            <div>
+              <h2 style="font-size: 1.15rem; font-weight: 800; margin: 0;">
+                <i class="fas fa-calendar-alt" style="color: var(--purple);"></i> Quiz Schedule &amp; Rescheduling
+              </h2>
+              <p style="font-size: 0.84rem; color: var(--ls-muted); margin-top: 2px;">
+                Edit start/end dates, extend deadlines, or change publication status. Changes sync automatically to all assigned students.
+              </p>
+            </div>
+            <span class="ls-pill ls-pill-white"><i class="fas fa-globe"></i> <%= quiz.timeZone || 'Asia/Kolkata' %></span>
+          </div>
+
+          <form action="/admin/quizzes/<%= quiz._id %>/schedule" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px;">
+              <div>
+                <label for="schedStartDate" class="ls-label">Start Date</label>
+                <input type="date" id="schedStartDate" name="startDatePart" class="ls-input" value="<%= quiz.startFormatted ? quiz.startFormatted.dateInput : '' %>">
+              </div>
+              <div>
+                <label for="schedStartTime" class="ls-label">Start Time</label>
+                <input type="time" id="schedStartTime" name="startTimePart" class="ls-input" value="<%= quiz.startFormatted ? quiz.startFormatted.timeInput : '09:00' %>">
+              </div>
+              <div>
+                <label for="schedEndDate" class="ls-label">End Date / Deadline</label>
+                <input type="date" id="schedEndDate" name="deadlineDatePart" class="ls-input" value="<%= quiz.deadlineFormatted ? quiz.deadlineFormatted.dateInput : '' %>">
+              </div>
+              <div>
+                <label for="schedEndTime" class="ls-label">End Time</label>
+                <input type="time" id="schedEndTime" name="deadlineTimePart" class="ls-input" value="<%= quiz.deadlineFormatted ? quiz.deadlineFormatted.timeInput : '23:59' %>">
+              </div>
+              <div>
+                <label for="schedTz" class="ls-label">Time Zone</label>
+                <select id="schedTz" name="timeZone" class="ls-select">
+                  <% (typeof timeZones !== 'undefined' ? timeZones : [{ value: 'Asia/Kolkata', label: 'Asia/Kolkata (IST, UTC+05:30)' }]).forEach(tz => { %>
+                    <option value="<%= tz.value %>" <%= (quiz.timeZone || 'Asia/Kolkata') === tz.value ? 'selected' : '' %>><%= tz.label %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div>
+                <label for="schedDur" class="ls-label">Duration (mins)</label>
+                <input type="number" id="schedDur" name="durationMinutes" class="ls-input" min="1" value="<%= quiz.durationMinutes %>">
+              </div>
+              <div>
+                <label for="schedAtt" class="ls-label">Max Attempts</label>
+                <input type="number" id="schedAtt" name="maxAttempts" class="ls-input" min="1" value="<%= quiz.maxAttempts %>">
+              </div>
+              <div>
+                <label for="schedStatus" class="ls-label">Status</label>
+                <select id="schedStatus" name="status" class="ls-select">
+                  <option value="draft" <%= quiz.status === 'draft' ? 'selected' : '' %>>Draft</option>
+                  <option value="published" <%= quiz.status === 'published' ? 'selected' : '' %>>Published</option>
+                  <option value="archived" <%= quiz.status === 'archived' ? 'selected' : '' %>>Archived</option>
+                </select>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <span style="font-size: 0.8rem; color: var(--ls-muted);">
+                In-progress attempts retain their personal timer up to the updated deadline.
+              </span>
+              <button type="submit" class="ls-btn ls-btn-purple">
+                <i class="fas fa-calendar-check"></i> Update Schedule &amp; Sync Students
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <div class="two-col">
+          <!-- Assignment Configuration Form -->
+          <section class="ls-card">
+            <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 14px;">
+              <i class="fas fa-user-plus" style="color: var(--purple);"></i> Assign Quiz to Students
+            </h2>
+
+            <form action="/admin/quizzes/<%= quiz._id %>/assign" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+              <div style="margin-bottom: 14px;">
+                <label for="targetMode" class="ls-label">Assignment Scope</label>
+                <select name="targetMode" id="targetMode" class="ls-select">
+                  <option value="selected">Selected Students</option>
+                  <option value="all">All Registered Students</option>
+                  <option value="educationLevel">Students by Education Level</option>
+                </select>
+              </div>
+
+              <div id="eduLevelGroup" style="display: none; margin-bottom: 14px;">
+                <label for="targetEducationLevel" class="ls-label">Education Level</label>
+                <select name="targetEducationLevel" id="targetEducationLevel" class="ls-select">
+                  <option value="">-- Select Level --</option>
+                  <% educationLevels.forEach(lvl => { %>
+                    <option value="<%= lvl %>"><%= lvl %></option>
+                  <% }) %>
+                </select>
+              </div>
+
+              <div id="studentsChecklistGroup" style="margin-bottom: 16px;">
+                <label class="ls-label">Registered Students (Administrators excluded)</label>
+                <% if (!students || students.length === 0) { %>
+                  <p style="color: var(--ls-muted); font-size: 0.88rem;">No student accounts registered yet.</p>
+                <% } else { %>
+                  <div class="table-wrap" style="max-height: 260px; overflow-y: auto; border: 1.5px solid var(--ls-ink); border-radius: 10px;">
+                    <table class="ls-table">
+                      <thead>
+                        <tr>
+                          <th>Select</th>
+                          <th>Username</th>
+                          <th>Email</th>
+                          <th>Level</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <% students.forEach(st => { %>
+                          <tr>
+                            <td>
+                              <input type="checkbox" name="studentIds" value="<%= st._id %>" <%= assignedIdSet.has(String(st._id)) ? 'checked' : '' %> style="width: 16px; height: 16px;">
+                            </td>
+                            <td><strong><%= st.username %></strong></td>
+                            <td><%= st.email || '—' %></td>
+                            <td><%= st.educationLevel %></td>
+                          </tr>
+                        <% }) %>
+                      </tbody>
+                    </table>
+                  </div>
+                <% } %>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px;">
+                <input type="hidden" name="timeZone" value="<%= quiz.timeZone || 'Asia/Kolkata' %>">
+                <div>
+                  <label for="assignStartDate" class="ls-label">Start Date</label>
+                  <input type="date" id="assignStartDate" name="startDatePart" class="ls-input" value="<%= quiz.startFormatted ? quiz.startFormatted.dateInput : '' %>">
+                </div>
+                <div>
+                  <label for="assignStartTime" class="ls-label">Start Time</label>
+                  <input type="time" id="assignStartTime" name="startTimePart" class="ls-input" value="<%= quiz.startFormatted ? quiz.startFormatted.timeInput : '09:00' %>">
+                </div>
+                <div>
+                  <label for="assignEndDate" class="ls-label">Deadline Date</label>
+                  <input type="date" id="assignEndDate" name="deadlineDatePart" class="ls-input" value="<%= quiz.deadlineFormatted ? quiz.deadlineFormatted.dateInput : '' %>">
+                </div>
+                <div>
+                  <label for="assignEndTime" class="ls-label">Deadline Time</label>
+                  <input type="time" id="assignEndTime" name="deadlineTimePart" class="ls-input" value="<%= quiz.deadlineFormatted ? quiz.deadlineFormatted.timeInput : '23:59' %>">
+                </div>
+                <div>
+                  <label for="assignDur" class="ls-label">Duration (mins)</label>
+                  <input type="number" id="assignDur" name="durationMinutes" class="ls-input" min="1" value="<%= quiz.durationMinutes %>">
+                </div>
+                <div>
+                  <label for="assignAtt" class="ls-label">Max Attempts</label>
+                  <input type="number" id="assignAtt" name="maxAttempts" class="ls-input" min="1" value="<%= quiz.maxAttempts %>">
+                </div>
+              </div>
+
+              <div style="margin-bottom: 14px;">
+                <label for="assignInst" class="ls-label">Assignment Instructions</label>
+                <textarea id="assignInst" name="instructions" rows="2" class="ls-textarea"><%= quiz.instructions || '' %></textarea>
+              </div>
+
+              <button type="submit" class="ls-btn ls-btn-purple" style="width: 100%;">
+                <i class="fas fa-paper-plane"></i> Save Assignments
+              </button>
+            </form>
+          </section>
+
+          <!-- Question Bank & Recent Institutional Submissions -->
+          <section class="ls-card">
+            <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 14px;">
+              <i class="fas fa-question-circle" style="color: var(--ls-orange);"></i> Questions (<%= quiz.questions.length %>)
+            </h2>
+            <% quiz.questions.forEach((q, idx) => { %>
+              <div class="q-preview-item">
+                <div style="font-weight: 800; margin-bottom: 6px;">Q<%= idx + 1 %> (<%= q.marks %>m • <%= q.topic %>): <%= q.question %></div>
+                <ul style="margin-left: 18px; font-size: 0.88rem; color: var(--ls-muted);">
+                  <% q.options.forEach(opt => { %>
+                    <li style="<%= opt === q.answer ? 'color: #065F46; font-weight: 700;' : '' %>"><%= opt %> <%= opt === q.answer ? '✓' : '' %></li>
+                  <% }) %>
+                </ul>
+              </div>
+            <% }) %>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const targetMode = document.getElementById('targetMode');
+    const eduGroup = document.getElementById('eduLevelGroup');
+    const stuGroup = document.getElementById('studentsChecklistGroup');
+    targetMode.addEventListener('change', () => {
+      eduGroup.style.display = targetMode.value === 'educationLevel' ? 'block' : 'none';
+      stuGroup.style.display = targetMode.value === 'selected' ? 'block' : 'none';
+    });
+
+    const sidebar = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const mobileBtn = document.getElementById('mobileSidebarBtn');
+    function setOpen(v) { sidebar.classList.toggle('open', v); backdrop.classList.toggle('open', v); mobileBtn.setAttribute('aria-expanded', String(v)); }
+    mobileBtn?.addEventListener('click', () => setOpen(!sidebar.classList.contains('open')));
+    backdrop?.addEventListener('click', () => setOpen(false));
+  </script>
+</body>
+</html>
