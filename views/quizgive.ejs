@@ -1,277 +1,281 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title><%= topic %> Quiz | LearnSmart</title>
+  <title>
+    <%= topic %> Quiz | LearnSmart
+  </title>
   <%- include('partials/head-assets.ejs') %>
-  <style>
-    .quiz-container {
-      max-width: 860px;
-      margin: 0 auto;
-    }
-
-    .progress-stepper {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
-    .step {
-      flex: 1;
-      height: 10px;
-      background: var(--ls-white);
-      border: 1.5px solid var(--ls-ink);
-      border-radius: 999px;
-      transition: var(--ls-transition);
-    }
-
-    .step.active {
-      background: var(--ls-purple);
-    }
-
-    .question-block {
-      background: var(--ls-white);
-      padding: 26px;
-      border-radius: var(--ls-radius-lg);
-      border: 1.5px solid var(--ls-ink);
-      box-shadow: var(--ls-shadow-card);
-      margin-bottom: 22px;
-      transition: var(--ls-transition);
-      min-width: 0;
-    }
-
-    .question-block.active {
-      border: 2px solid var(--ls-purple);
-      box-shadow: 5px 5px 0 var(--ls-ink);
-    }
-
-    .question-header {
-      background: var(--ls-yellow);
-      color: var(--ls-ink);
-      border: 1.5px solid var(--ls-ink);
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-family: var(--ls-font-display);
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .question {
-      font-family: var(--ls-font-display);
-      font-size: 1.18rem;
-      font-weight: 700;
-      color: var(--ls-ink);
-      margin: 10px 0 18px;
-      line-height: 1.45;
-    }
-
-    .option-group {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    .option-item {
-      position: relative;
-    }
-
-    input[type="radio"] {
-      position: absolute;
-      opacity: 0;
-      width: 1px;
-      height: 1px;
-      margin: 0;
-      pointer-events: none;
-    }
-
-    .option-label {
-      background: var(--ls-surface);
-      border: 1.5px solid var(--ls-ink);
-      border-radius: 12px;
-      padding: 13px 16px;
-      cursor: pointer;
-      transition: var(--ls-transition);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-weight: 600;
-      color: var(--ls-ink);
-    }
-
-    .option-label:hover {
-      background: var(--ls-purple-soft);
-      border-color: var(--ls-purple);
-    }
-
-    .option-prefix {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      background: var(--ls-white);
-      border: 1.5px solid var(--ls-ink);
-      color: var(--ls-ink);
-      font-family: var(--ls-font-display);
-      font-weight: 800;
-      font-size: 0.85rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    input[type="radio"]:focus-visible + .option-label {
-      outline: 3px solid var(--ls-purple);
-      outline-offset: 2px;
-    }
-
-    input[type="radio"]:checked + .option-label {
-      background: var(--ls-purple);
-      color: var(--ls-white);
-      border-color: var(--ls-ink);
-      box-shadow: 3px 3px 0 var(--ls-ink);
-    }
-
-    input[type="radio"]:checked + .option-label .option-prefix {
-      background: var(--ls-yellow);
-      color: var(--ls-ink);
-    }
-
-    .check-icon {
-      margin-left: auto;
-      font-size: 1.15rem;
-      opacity: 0;
-      transform: scale(0.7);
-      transition: var(--ls-transition);
-    }
-
-    input[type="radio"]:checked + .option-label .check-icon {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    .submit-btn-wrapper {
-      text-align: center;
-      margin-top: 28px;
-    }
-
-    @media (max-width: 640px) {
-      .question-block {
-        padding: 18px;
+    <style>
+      .quiz-container {
+        max-width: 860px;
+        margin: 0 auto;
       }
-    }
-  </style>
+
+      .progress-stepper {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+
+      .step {
+        flex: 1;
+        height: 10px;
+        background: var(--ls-white);
+        border: 1.5px solid var(--ls-ink);
+        border-radius: 999px;
+        transition: var(--ls-transition);
+      }
+
+      .step.active {
+        background: var(--ls-purple);
+      }
+
+      .question-block {
+        background: var(--ls-white);
+        padding: 26px;
+        border-radius: var(--ls-radius-lg);
+        border: 1.5px solid var(--ls-ink);
+        box-shadow: var(--ls-shadow-card);
+        margin-bottom: 22px;
+        transition: var(--ls-transition);
+        min-width: 0;
+      }
+
+      .question-block.active {
+        border: 2px solid var(--ls-purple);
+        box-shadow: 5px 5px 0 var(--ls-ink);
+      }
+
+      .question-header {
+        background: var(--ls-yellow);
+        color: var(--ls-ink);
+        border: 1.5px solid var(--ls-ink);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-family: var(--ls-font-display);
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .question {
+        font-family: var(--ls-font-display);
+        font-size: 1.18rem;
+        font-weight: 700;
+        color: var(--ls-ink);
+        margin: 10px 0 18px;
+        line-height: 1.45;
+      }
+
+      .option-group {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .option-item {
+        position: relative;
+      }
+
+      input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        pointer-events: none;
+      }
+
+      .option-label {
+        background: var(--ls-surface);
+        border: 1.5px solid var(--ls-ink);
+        border-radius: 12px;
+        padding: 13px 16px;
+        cursor: pointer;
+        transition: var(--ls-transition);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+        color: var(--ls-ink);
+      }
+
+      .option-label:hover {
+        background: var(--ls-purple-soft);
+        border-color: var(--ls-purple);
+      }
+
+      .option-prefix {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: var(--ls-white);
+        border: 1.5px solid var(--ls-ink);
+        color: var(--ls-ink);
+        font-family: var(--ls-font-display);
+        font-weight: 800;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      input[type="radio"]:focus-visible+.option-label {
+        outline: 3px solid var(--ls-purple);
+        outline-offset: 2px;
+      }
+
+      input[type="radio"]:checked+.option-label {
+        background: var(--ls-purple);
+        color: var(--ls-white);
+        border-color: var(--ls-ink);
+        box-shadow: 3px 3px 0 var(--ls-ink);
+      }
+
+      input[type="radio"]:checked+.option-label .option-prefix {
+        background: var(--ls-yellow);
+        color: var(--ls-ink);
+      }
+
+      .check-icon {
+        margin-left: auto;
+        font-size: 1.15rem;
+        opacity: 0;
+        transform: scale(0.7);
+        transition: var(--ls-transition);
+      }
+
+      input[type="radio"]:checked+.option-label .check-icon {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      .submit-btn-wrapper {
+        text-align: center;
+        margin-top: 28px;
+      }
+
+      @media (max-width: 640px) {
+        .question-block {
+          padding: 18px;
+        }
+      }
+    </style>
 </head>
+
 <body>
   <%- include('partials/navbar.ejs', { activePage: 'quiz' }) %>
 
-  <main class="ls-page-main">
-    <div class="quiz-container">
-      <section class="ls-hero-banner" aria-label="Quiz overview">
-        <div class="ls-hero-flex">
-          <div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-              <span class="ls-pill ls-pill-purple"><i class="fas fa-bolt"></i> Active Assessment</span>
-              <span class="ls-pill ls-pill-white"><i class="fas fa-question-circle"></i> <%= quiz.length %> Questions</span>
+    <main class="ls-page-main">
+      <div class="quiz-container">
+        <section class="ls-hero-banner" aria-label="Quiz overview">
+          <div class="ls-hero-flex">
+            <div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <span class="ls-pill ls-pill-purple"><i class="fas fa-bolt"></i> Active Assessment</span>
+                <span class="ls-pill ls-pill-white"><i class="fas fa-question-circle"></i>
+                  <%= quiz.length %> Questions
+                </span>
+              </div>
+              <h1 class="ls-hero-title">
+                <%= topic %>
+              </h1>
+              <p class="ls-hero-subtitle">Select one option (A–D) for every question and submit to calculate your
+                verified score.</p>
+              <% if (typeof generationSource !== 'undefined' && generationSource === 'ai') { %>
+                <span class="ls-pill ls-pill-green"><i class="fas fa-robot"></i> AI Generated Questions</span>
+              <% } else { %>
+                <span class="ls-pill ls-pill-yellow"><i class="fas fa-book"></i> Curated Curriculum Bank Questions</span>
+              <% } %>
             </div>
-            <h1 class="ls-hero-title"><%= topic %></h1>
-            <p class="ls-hero-subtitle">Select one option (A–D) for every question and submit to calculate your verified score.</p>
+            <a href="/quiz" class="ls-btn ls-btn-white"><i class="fas fa-arrow-left"></i> Change Topic</a>
           </div>
-          <a href="/quiz" class="ls-btn ls-btn-white"><i class="fas fa-arrow-left"></i> Change Topic</a>
-        </div>
-      </section>
+        </section>
 
-      <div class="progress-stepper" aria-hidden="true">
-        <% quiz.forEach((q, index) => { %>
-          <div class="step" id="step-<%= index %>"></div>
-        <% }) %>
-      </div>
+        <div class="progress-stepper" aria-hidden="true">
+          <% quiz.forEach((q, index)=> { %>
+            <div class="step" id="step-<%= index %>"></div>
+            <% }) %>
+        </div>
+
+        <form action="/submit-quiz" method="POST" id="quizTakeForm" novalidate>
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <div id="quizValidationError" class="ls-alert ls-alert-danger" role="alert" style="display: none;">
+            <i class="fas fa-exclamation-circle"></i>
+            <span id="quizValidationMessage">Please answer all questions before submitting the quiz.</span>
+          </div>
 
       <form action="/submit-quiz" method="POST" id="quizTakeForm" novalidate>
         <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <input type="hidden" name="attemptId" value="<%= typeof attemptId !== 'undefined' ? attemptId : '' %>">
         <div id="quizValidationError" class="ls-alert ls-alert-danger" role="alert" style="display: none;">
           <i class="fas fa-exclamation-circle"></i>
           <span id="quizValidationMessage">Please answer all questions before submitting the quiz.</span>
         </div>
 
-        <% quiz.forEach((quizs, index) => { %>
-          <fieldset class="question-block" id="question-block-<%= index %>">
-            <legend class="question-header">Question <%= index + 1 %> of <%= quiz.length %></legend>
-            <div class="question"><%= quizs.question %></div>
-            <div class="option-group">
-              <% quizs.options.forEach((opt, i) => { %>
-                <div class="option-item">
-                  <input type="radio" id="q<%= index %>_<%= i %>" name="q<%= index %>" value="<%= opt %>" required>
-                  <label class="option-label" for="q<%= index %>_<%= i %>">
-                    <span class="option-prefix"><%= String.fromCharCode(65 + i) %></span>
-                    <span><%= opt %></span>
-                    <i class="fas fa-check-circle check-icon"></i>
-                  </label>
-                </div>
-              <% }) %>
-            </div>
-          </fieldset>
-        <% }) %>
+              <input type="hidden" name="topic" value="<%= topic %>" />
 
-        <input type="hidden" name="topic" value="<%= topic %>" />
+              <div class="submit-btn-wrapper">
+                <button class="ls-btn ls-btn-purple" type="submit" style="padding: 14px 36px; font-size: 1rem;">
+                  <i class="fas fa-paper-plane"></i> Submit Quiz
+                </button>
+              </div>
+        </form>
+      </div>
+    </main>
 
-        <div class="submit-btn-wrapper">
-          <button class="ls-btn ls-btn-purple" type="submit" style="padding: 14px 36px; font-size: 1rem;">
-            <i class="fas fa-paper-plane"></i> Submit Quiz
-          </button>
-        </div>
-      </form>
-    </div>
-  </main>
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const questionBlocks = document.querySelectorAll('.question-block');
+        const steps = document.querySelectorAll('.step');
 
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const questionBlocks = document.querySelectorAll('.question-block');
-      const steps = document.querySelectorAll('.step');
-
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            const index = Number(entry.target.id.split('-')[2]);
-            questionBlocks.forEach(block => block.classList.remove('active'));
-            entry.target.classList.add('active');
-            steps.forEach((step, i) => {
-              step.classList.toggle('active', i <= index);
-            });
-          }
-        });
-      }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
-
-      questionBlocks.forEach(block => observer.observe(block));
-
-      const quizForm = document.getElementById('quizTakeForm');
-      const validationBox = document.getElementById('quizValidationError');
-      const validationMsg = document.getElementById('quizValidationMessage');
-      if (quizForm) {
-        quizForm.addEventListener('submit', (e) => {
-          const unanswered = [];
-          questionBlocks.forEach((block, idx) => {
-            const checked = block.querySelector(`input[name="q${idx}"]:checked`);
-            if (!checked) {
-              unanswered.push(idx + 1);
-              block.style.borderColor = '#DC2626';
-            } else {
-              block.style.borderColor = '';
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const index = Number(entry.target.id.split('-')[2]);
+              questionBlocks.forEach(block => block.classList.remove('active'));
+              entry.target.classList.add('active');
+              steps.forEach((step, i) => {
+                step.classList.toggle('active', i <= index);
+              });
             }
           });
-          if (unanswered.length > 0) {
-            e.preventDefault();
-            validationMsg.textContent = `Please answer all questions before submitting (missing question${unanswered.length > 1 ? 's' : ''}: ${unanswered.join(', ')}).`;
-            validationBox.style.display = 'flex';
-            document.getElementById(`question-block-${unanswered[0] - 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          } else {
-            validationBox.style.display = 'none';
-          }
-        });
-      }
-    });
-  </script>
+        }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+
+        questionBlocks.forEach(block => observer.observe(block));
+
+        const quizForm = document.getElementById('quizTakeForm');
+        const validationBox = document.getElementById('quizValidationError');
+        const validationMsg = document.getElementById('quizValidationMessage');
+        if (quizForm) {
+          quizForm.addEventListener('submit', (e) => {
+            const unanswered = [];
+            questionBlocks.forEach((block, idx) => {
+              const checked = block.querySelector(`input[name="q${idx}"]:checked`);
+              if (!checked) {
+                unanswered.push(idx + 1);
+                block.style.borderColor = '#DC2626';
+              } else {
+                block.style.borderColor = '';
+              }
+            });
+            if (unanswered.length > 0) {
+              e.preventDefault();
+              validationMsg.textContent = `Please answer all questions before submitting (missing question${unanswered.length > 1 ? 's' : ''}: ${unanswered.join(', ')}).`;
+              validationBox.style.display = 'flex';
+              document.getElementById(`question-block-${unanswered[0] - 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+              validationBox.style.display = 'none';
+            }
+          });
+        }
+      });
+    </script>
 </body>
+
 </html>

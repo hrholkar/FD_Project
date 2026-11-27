@@ -142,14 +142,11 @@
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
               <span class="ls-pill ls-pill-purple"><i class="fas fa-book-open"></i> AI Study Roadmap</span>
               <span class="ls-pill ls-pill-white"><%= String(topic || 'Study Topic').toUpperCase() %></span>
-              <% if (typeof percentageScore !== 'undefined') { %>
-                <span class="ls-pill ls-pill-orange"><i class="fas fa-chart-line"></i> Quiz Score: <%= percentageScore %>%</span>
+              <% const displayScorePct = typeof percentage !== 'undefined' ? percentage : (typeof percentageScore !== 'undefined' ? percentageScore : null); %>
+              <% if (displayScorePct !== null) { %>
+                <span class="ls-pill ls-pill-orange"><i class="fas fa-chart-line"></i> Quiz Score: <%= displayScorePct %>%</span>
               <% } %>
             </div>
-            <a href="/quiz" class="ls-btn ls-btn-white">
-              <i class="fas fa-redo"></i> New Quiz
-            </a>
-          </div>
         </section>
 
         <article class="ls-card plan-card">
@@ -254,6 +251,39 @@
                           <p><%- content %></p>
                       </section>
                       <% } %>
+                        <% } %>
+
+                        <% if (sections.length <= 2) { %>
+                          <section class="section">
+                            <h2><i class="fas fa-book-open"></i> Personalized Study Guidance</h2>
+                            <p style="white-space: pre-wrap;"><%= escapeHtml(String(resource ?? '')) %></p>
+                          </section>
+                        <% } %>
+
+                        <% const safeVideos = typeof videos !== 'undefined' && Array.isArray(videos) ? videos : []; %>
+                        <% const safeArticles = typeof articles !== 'undefined' && Array.isArray(articles) ? articles : []; %>
+                        <% if (safeVideos.length > 0 || safeArticles.length > 0) { %>
+                          <section class="section">
+                            <h2><i class="fas fa-video"></i> Curated Video & Reference Guides</h2>
+                            <% safeVideos.forEach((v) => { %>
+                              <a href="<%= v.url %>" target="_blank" rel="noopener noreferrer" class="link-card">
+                                <div class="link-card-icon"><i class="fab fa-youtube"></i></div>
+                                <div>
+                                  <div class="link-card-title"><%= v.title %></div>
+                                  <div class="link-card-url"><%= v.url %></div>
+                                </div>
+                              </a>
+                            <% }) %>
+                            <% safeArticles.forEach((a) => { %>
+                              <a href="<%= a.url %>" target="_blank" rel="noopener noreferrer" class="link-card">
+                                <div class="link-card-icon"><i class="fas fa-external-link-alt"></i></div>
+                                <div>
+                                  <div class="link-card-title"><%= a.title %></div>
+                                  <div class="link-card-url"><%= a.url %></div>
+                                </div>
+                              </a>
+                            <% }) %>
+                          </section>
                         <% } %>
 
                           <div class="btn-container">

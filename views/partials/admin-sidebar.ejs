@@ -69,10 +69,13 @@
           <span>Settings</span>
         </a>
       <% } %>
-      <a href="/logout" class="sidebar-link" style="color: #FCA5A5; margin-top: 6px;">
-        <i class="fas fa-sign-out-alt"></i>
-        <span>Logout</span>
-      </a>
+      <form action="/logout" method="POST" style="margin: 6px 0 0 0; width: 100%;">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <button type="submit" class="sidebar-link" style="color: #FCA5A5; width: 100%; background: none; border: none; text-align: left; cursor: pointer;">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Logout</span>
+        </button>
+      </form>
     </nav>
   </div>
 

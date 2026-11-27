@@ -1,5 +1,19 @@
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const { GoogleGenAI } = require("@google/genai");
+require("dotenv").config();
 
+/**
+ * Modern Google Gemini models catalogue (@google/genai)
+ * - gemini-3.8-flash: Primary candidate
+ * - gemini-3.5-flash-lite: Secondary low-latency candidate
+ */
+const SUPPORTED_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+];
+
+/**
+ * Operational text/JSON model cascade for LearnSmart modules (Quiz, Syllabus, Interview AI)
+ */
 const DEFAULT_FALLBACK_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-flash-lite-latest",
@@ -7,8 +21,70 @@ const DEFAULT_FALLBACK_MODELS = [
   "gemini-3-flash-preview",
 ];
 
+/**
+ * Standard 5-Question MCQ JSON Schema for Gemini NextGen Interactions API
+ */
+const QUIZ_JSON_SCHEMA = {
+  type: "array",
+  description: "A 5-question multiple choice quiz",
+  minItems: 5,
+  maxItems: 5,
+  items: {
+    type: "object",
+    properties: {
+      question: {
+        type: "string",
+        description: "The quiz question text",
+      },
+      options: {
+        type: "array",
+        description: "Exactly four distinct answer choices",
+        minItems: 4,
+        maxItems: 4,
+        items: {
+          type: "string",
+        },
+      },
+      answer: {
+        type: "string",
+        description: "The correct answer verbatim matching one of the options",
+      },
+      explanation: {
+        type: "string",
+        description: "Pedagogical explanation for why the answer is correct",
+      },
+    },
+    required: ["question", "options", "answer", "explanation"],
+  },
+};
+
+/**
+ * Dynamic Gemini API key resolver (checks .env and environment on each call)
+ */
+function getActiveApiKey() {
+  try {
+    require("dotenv").config();
+  } catch (_) {}
+  const candidateKeys = [
+    process.env.api_Key,
+    process.env.GEMINI_API_KEY,
+    process.env.GOOGLE_API_KEY,
+    process.env.GEMINI_KEY,
+    process.env.API_KEY,
+  ];
+  for (const raw of candidateKeys) {
+    if (typeof raw === "string") {
+      const clean = raw.trim().replace(/^["']|["']$/g, "");
+      if (clean && clean !== "your_gemini_api_key_here") {
+        return clean;
+      }
+    }
+  }
+  return "";
+}
+
 function getApiKey() {
-  return (process.env.GEMINI_API_KEY || process.env.api_Key || "").trim();
+  return getActiveApiKey();
 }
 
 function getCandidateModels() {
@@ -17,43 +93,190 @@ function getCandidateModels() {
   return [...new Set(list.filter(Boolean))];
 }
 
+/**
+ * Classifies Gemini errors into actionable categories (supports both Interactions API and App UX handlers)
+ */
 function classifyGeminiError(err, actionLabel = "AI generation") {
-  const msg = String(err?.message || "");
-  const status = err?.status || err?.code || 0;
-  if (msg.includes("GEMINI_API_KEY") || msg.includes("API key not valid") || status === 401 || status === 403) {
+  const status =
+    (err && (err.status || err.statusCode || err.code || (err.cause && (err.cause.status || err.cause.statusCode)))) ||
+    0;
+  const errorName = (err && err.name) || "";
+  const errorMessage = (err && err.message) || "";
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    errorName === "AuthenticationError" ||
+    errorName === "PermissionDeniedError" ||
+    /GEMINI_API_KEY|API key not valid|invalid.*api.?key|api.?key.*invalid|unauthorized|permission denied/i.test(errorMessage)
+  ) {
     return {
+      type: "AUTH_ERROR",
+      status: Number(status) || 401,
+      isFatal: true,
       code: "CONFIG_ERROR",
       userMessage: "AI service authentication failed or API key is missing. Please contact the administrator.",
     };
   }
-  if (status === 429 || /quota|rate limit|resource exhausted/i.test(msg)) {
+
+  if (
+    status === 429 ||
+    errorName === "RateLimitError" ||
+    /quota|rate limit|too many requests|resource_exhausted|resource exhausted/i.test(errorMessage)
+  ) {
     return {
+      type: "RATE_LIMIT",
+      status: 429,
+      isFatal: false,
       code: "QUOTA_EXCEEDED",
       userMessage: "AI service quota or rate limit was reached. Please wait a minute and click Retry.",
     };
   }
-  if (err?.name === "TimeoutError" || /timed? ?out|aborted/i.test(msg)) {
+
+  if (
+    status === 408 ||
+    status === 504 ||
+    errorName === "TimeoutError" ||
+    errorName === "APIConnectionTimeoutError" ||
+    errorName === "ContinuationTimeoutError" ||
+    errorName === "ContinuationInterruptedError" ||
+    /timeout|timed? ?out|deadline exceeded|aborted/i.test(errorMessage)
+  ) {
     return {
+      type: "TIMEOUT",
+      status: Number(status) || 408,
+      isFatal: false,
       code: "TIMEOUT",
       userMessage: `${actionLabel} timed out due to high AI load. Please try again.`,
     };
   }
-  if (status === 404 || /model.*not found|not supported for generateContent/i.test(msg)) {
+
+  if (
+    status === 404 ||
+    status === 503 ||
+    status === 500 ||
+    status === 502 ||
+    errorName === "NotFoundError" ||
+    errorName === "InternalServerError" ||
+    /model.*not found|not supported for generateContent|service unavailable|overloaded/i.test(errorMessage)
+  ) {
     return {
+      type: "UNAVAILABLE",
+      status: Number(status) || 503,
+      isFatal: false,
       code: "MODEL_UNAVAILABLE",
       userMessage: "No configured Gemini model was available for this request. Please contact the administrator.",
     };
   }
-  if (/malformed JSON|no quiz questions|valid unique questions|empty response/i.test(msg)) {
+
+  if (errorName === "APIConnectionError" || /connection|fetch failed/i.test(errorMessage)) {
     return {
+      type: "CONNECTION_ERROR",
+      status,
+      isFatal: false,
+      code: "CONNECTION_ERROR",
+      userMessage: `${actionLabel} could not reach the AI service. Please try again shortly.`,
+    };
+  }
+
+  if (/malformed JSON|no quiz questions|valid unique questions|empty response/i.test(errorMessage)) {
+    return {
+      type: "INVALID_RESPONSE",
+      status,
+      isFatal: false,
       code: "INVALID_RESPONSE",
       userMessage: `${actionLabel} received an incomplete response from AI. Please click Retry or refine your topic.`,
     };
   }
+
   return {
+    type: "UNKNOWN_ERROR",
+    status,
+    isFatal: false,
     code: "GENERATION_FAILED",
     userMessage: `${actionLabel} failed right now. Please try another topic or try again in a moment.`,
   };
+}
+
+/**
+ * Generate AI Response with multi-model fallback across supported Gemini models
+ * using the modern ai.interactions.create API.
+ */
+async function runGemini(promptMsg, options = 60000) {
+  const currentKey = getActiveApiKey();
+  if (!currentKey) {
+    return null;
+  }
+
+  const timeoutMs = typeof options === "number" ? options : (options?.timeoutMs || 60000);
+  const schema = typeof options === "object" && options !== null ? options.schema : null;
+
+  const ai = new GoogleGenAI({ apiKey: currentKey });
+
+  for (const modelName of SUPPORTED_MODELS) {
+    try {
+      const responseFormat = {
+        type: "text",
+        mime_type: "application/json",
+      };
+      if (schema) {
+        responseFormat.schema = schema;
+      }
+
+      const createPromise = ai.interactions.create(
+        {
+          model: modelName,
+          input: promptMsg,
+          response_format: responseFormat,
+        },
+        {
+          timeout_ms: timeoutMs,
+        }
+      );
+
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error(`Timeout after ${timeoutMs}ms`)), timeoutMs)
+      );
+
+      const interaction = await Promise.race([createPromise, timeoutPromise]);
+
+      if (interaction && interaction.status === "completed") {
+        const text = interaction.output_text;
+        if (text && text.trim().length > 0) {
+          console.log(`[Gemini AI] Content generated successfully using model: ${modelName}`);
+          return text;
+        } else {
+          console.warn(`[Gemini AI] Model ${modelName} completed with empty output_text.`);
+        }
+      } else {
+        console.warn(
+          `[Gemini AI] Model ${modelName} interaction status '${interaction?.status || "unknown"}'. Errors:`,
+          interaction?.errors || []
+        );
+      }
+    } catch (err) {
+      const classification = classifyGeminiError(err);
+
+      if (classification.isFatal) {
+        console.error(
+          `[Gemini AI] Fatal authentication error (${classification.status}): ${err.message}. Halting model fallback loop.`
+        );
+        return null;
+      }
+
+      if (classification.type === "RATE_LIMIT") {
+        console.warn(`[Gemini AI] Model ${modelName} rate limited (429). Attempting fallback candidate model...`);
+      } else if (classification.type === "TIMEOUT") {
+        console.warn(`[Gemini AI] Model ${modelName} timed out (${timeoutMs}ms). Attempting fallback candidate model...`);
+      } else if (classification.type === "UNAVAILABLE") {
+        console.warn(`[Gemini AI] Model ${modelName} unavailable (${classification.status || err.message}). Attempting fallback candidate model...`);
+      } else {
+        console.warn(`[Gemini AI] Model ${modelName} error (${err.name || "Error"}): ${err.message}. Attempting fallback candidate model...`);
+      }
+    }
+  }
+
+  return null;
 }
 
 function withTimeout(promise, ms, label) {
@@ -74,14 +297,14 @@ function sleep(ms) {
 
 async function generateWithFallback(
   promptMsg,
-  { expectJson = false, temperature = 0.4, timeoutMs = 22000, parseResponse = null } = {}
+  { temperature = 0.4, timeoutMs = 22000, parseResponse = null } = {}
 ) {
-  const apiKey = getApiKey();
+  const apiKey = getActiveApiKey();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured.");
   }
 
-  const genAI = new GoogleGenerativeAI(apiKey);
+  const ai = new GoogleGenAI({ apiKey });
   const candidates = getCandidateModels();
   let lastError = null;
 
@@ -91,12 +314,18 @@ async function generateWithFallback(
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const generationConfig = { temperature };
-        const model = genAI.getGenerativeModel({ model: modelName, generationConfig });
-        const result = await withTimeout(model.generateContent(promptMsg), timeoutMs, `Gemini(${modelName})`);
-        const text = await result.response.text();
+        const result = await withTimeout(
+          ai.models.generateContent({
+            model: modelName,
+            contents: promptMsg,
+            config: { temperature },
+          }),
+          timeoutMs,
+          `Gemini(${modelName})`
+        );
+        const text = typeof result?.text === "string" ? result.text : "";
 
-        if (typeof text !== "string" || !text.trim()) {
+        if (!text.trim()) {
           throw new Error(`Model ${modelName} returned empty response.`);
         }
 
@@ -105,7 +334,7 @@ async function generateWithFallback(
         return { text: trimmed, parsed, model: modelName };
       } catch (err) {
         lastError = err;
-        const status = err?.status || 0;
+        const status = err?.status || err?.statusCode || 0;
         const msg = String(err?.message || "");
         if (status === 401 || status === 403 || msg.includes("API key not valid")) {
           throw lastError;
@@ -132,51 +361,156 @@ function tryParseJsonCandidate(candidate) {
   }
 }
 
+/**
+ * Safely parse JSON from LLM text responses (returns null on failure)
+ */
+function extractJson(rawText) {
+  if (!rawText || typeof rawText !== "string") return null;
+  let clean = rawText.trim();
+  clean = clean.replace(/```(?:json)?/gi, "").replace(/```/g, "").trim();
+
+  try {
+    return JSON.parse(clean);
+  } catch (_) {}
+
+  const arrStart = clean.indexOf("[");
+  const arrEnd = clean.lastIndexOf("]");
+  if (arrStart !== -1 && arrEnd !== -1 && arrEnd > arrStart) {
+    try {
+      return JSON.parse(clean.substring(arrStart, arrEnd + 1));
+    } catch (_) {}
+  }
+
+  const objStart = clean.indexOf("{");
+  const objEnd = clean.lastIndexOf("}");
+  if (objStart !== -1 && objEnd !== -1 && objEnd > objStart) {
+    try {
+      return JSON.parse(clean.substring(objStart, objEnd + 1));
+    } catch (_) {}
+  }
+
+  return null;
+}
+
 function parseJsonPayload(rawText) {
   if (typeof rawText !== "string" || !rawText.trim()) {
-    throw new Error("AI response was empty.");
+    throw new Error("Empty response from AI.");
   }
-  let cleaned = rawText.trim();
-  cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+  const cleaned = rawText
+    .replace(/```json\s*/gi, "")
+    .replace(/```\s*/g, "")
+    .trim();
 
   try {
     return tryParseJsonCandidate(cleaned);
-  } catch (_) {
-    const firstBracket = cleaned.indexOf("[");
-    const lastBracket = cleaned.lastIndexOf("]");
-    const firstBrace = cleaned.indexOf("{");
-    const lastBrace = cleaned.lastIndexOf("}");
+  } catch (_) {}
 
-    if (firstBracket !== -1 && lastBracket > firstBracket && (firstBrace === -1 || firstBracket < firstBrace)) {
-      return tryParseJsonCandidate(cleaned.slice(firstBracket, lastBracket + 1));
-    }
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      return tryParseJsonCandidate(cleaned.slice(firstBrace, lastBrace + 1));
-    }
-    throw new Error("AI returned malformed JSON that could not be parsed.");
+  const arrStart = cleaned.indexOf("[");
+  const arrEnd = cleaned.lastIndexOf("]");
+  const objStart = cleaned.indexOf("{");
+  const objEnd = cleaned.lastIndexOf("}");
+
+  const candidates = [];
+  if (arrStart !== -1 && arrEnd > arrStart && (objStart === -1 || arrStart <= objStart)) {
+    candidates.push(cleaned.slice(arrStart, arrEnd + 1));
   }
+  if (objStart !== -1 && objEnd > objStart) {
+    candidates.push(cleaned.slice(objStart, objEnd + 1));
+  }
+  if (arrStart !== -1 && arrEnd > arrStart && objStart !== -1 && arrStart > objStart) {
+    candidates.push(cleaned.slice(arrStart, arrEnd + 1));
+  }
+
+  for (const snippet of candidates) {
+    try {
+      return tryParseJsonCandidate(snippet);
+    } catch (_) {}
+  }
+
+  throw new Error("AI returned malformed JSON.");
 }
 
-function validateAndNormalizeQuestions(rawItems, { expectedCount = null, defaultMarks = 1, defaultTopic = "General", defaultDifficulty = "medium" } = {}) {
-  const list = Array.isArray(rawItems)
+function validateQuizQuestion(q) {
+  if (!q || typeof q !== "object") return null;
+
+  if (typeof q.question !== "string" || !q.question.trim()) {
+    return null;
+  }
+  const question = q.question.trim();
+
+  if (!Array.isArray(q.options) || q.options.length !== 4) {
+    return null;
+  }
+  const cleanedOptions = [];
+  for (const opt of q.options) {
+    if (typeof opt !== "string" && typeof opt !== "number") return null;
+    const strOpt = String(opt).trim();
+    if (!strOpt) return null;
+    cleanedOptions.push(strOpt);
+  }
+
+  const lowerSet = new Set(cleanedOptions.map((o) => o.toLowerCase()));
+  if (lowerSet.size !== 4) {
+    return null;
+  }
+
+  if (typeof q.explanation !== "string" || !q.explanation.trim()) {
+    return null;
+  }
+  const explanation = q.explanation.trim();
+
+  if (q.answer === undefined || q.answer === null) return null;
+  const rawAnswer = String(q.answer).trim();
+  if (!rawAnswer) return null;
+
+  let matchedOption = cleanedOptions.find((opt) => opt.toLowerCase() === rawAnswer.toLowerCase());
+
+  if (!matchedOption) {
+    const letterMatch = rawAnswer.match(/^(?:option\s+)?([A-D])$/i);
+    if (letterMatch) {
+      const idx = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+      if (idx >= 0 && idx < cleanedOptions.length) {
+        matchedOption = cleanedOptions[idx];
+      }
+    }
+  }
+
+  if (!matchedOption) {
+    return null;
+  }
+
+  return {
+    question,
+    options: cleanedOptions,
+    answer: matchedOption,
+    explanation,
+  };
+}
+
+function validateAndNormalizeQuestions(
+  rawItems,
+  { expectedCount = null, defaultMarks = 1, defaultTopic = "General", defaultDifficulty = "medium" } = {}
+) {
+  const items = Array.isArray(rawItems)
     ? rawItems
     : Array.isArray(rawItems?.questions)
-    ? rawItems.questions
-    : null;
+      ? rawItems.questions
+      : [];
 
-  if (!Array.isArray(list) || list.length === 0) {
+  if (items.length === 0) {
     throw new Error("AI returned no quiz questions.");
   }
 
   const normalized = [];
   const seenQuestions = new Set();
 
-  for (const item of list) {
+  for (const item of items) {
     if (!item || typeof item !== "object") continue;
     const questionText = typeof item.question === "string" ? item.question.trim() : "";
     if (!questionText) continue;
 
-    const dedupeKey = questionText.toLowerCase();
+    const dedupeKey = questionText.toLowerCase().replace(/\s+/g, " ");
     if (seenQuestions.has(dedupeKey)) continue;
 
     const rawOptions = Array.isArray(item.options) ? item.options : [];
@@ -201,9 +535,10 @@ function validateAndNormalizeQuestions(rawItems, { expectedCount = null, default
     }
     if (!answer) continue;
 
-    const explanation = typeof item.explanation === "string" && item.explanation.trim()
-      ? item.explanation.trim()
-      : "Review this concept carefully.";
+    const explanation =
+      typeof item.explanation === "string" && item.explanation.trim()
+        ? item.explanation.trim()
+        : "Review this concept carefully.";
     const parsedMarks = Number(item.marks);
     const marks = Number.isFinite(parsedMarks) && parsedMarks > 0 ? parsedMarks : defaultMarks;
 
@@ -256,7 +591,6 @@ Requirements:
 - Avoid duplicate or trivial questions.`;
 
   const { parsed: questions, model } = await generateWithFallback(prompt, {
-    expectJson: true,
     temperature: 0.35,
     timeoutMs: 25000,
     parseResponse: (raw) =>
@@ -273,7 +607,6 @@ Requirements:
 
 async function generateTextContent(promptMsg, { temperature = 0.5, timeoutMs = 25000 } = {}) {
   const { text, model } = await generateWithFallback(promptMsg, {
-    expectJson: false,
     temperature,
     timeoutMs,
   });
@@ -282,7 +615,6 @@ async function generateTextContent(promptMsg, { temperature = 0.5, timeoutMs = 2
 
 async function generateJsonContent(promptMsg, { temperature = 0.35, timeoutMs = 25000 } = {}) {
   const { parsed, model } = await generateWithFallback(promptMsg, {
-    expectJson: true,
     temperature,
     timeoutMs,
     parseResponse: parseJsonPayload,
@@ -376,7 +708,6 @@ Return ONLY a valid JSON array of ${safeCount} question objects:
 ]`;
 
   const { parsed: questions, model } = await generateWithFallback(prompt, {
-    expectJson: true,
     temperature: 0.3,
     timeoutMs: 25000,
     parseResponse: (raw) =>
@@ -392,6 +723,14 @@ Return ONLY a valid JSON array of ${safeCount} question objects:
 }
 
 module.exports = {
+  getActiveApiKey,
+  getApiKey,
+  runGemini,
+  extractJson,
+  validateQuizQuestion,
+  SUPPORTED_MODELS,
+  QUIZ_JSON_SCHEMA,
+  classifyGeminiError,
   generateQuizQuestions,
   generateTextContent,
   generateJsonContent,
@@ -399,6 +738,5 @@ module.exports = {
   generateSyllabusQuiz,
   parseJsonPayload,
   validateAndNormalizeQuestions,
-  classifyGeminiError,
   getCandidateModels,
 };

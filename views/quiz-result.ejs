@@ -126,19 +126,33 @@
       <section class="ls-hero-banner" aria-label="Quiz summary header">
         <div class="ls-hero-flex">
           <div>
-            <span class="ls-pill ls-pill-purple"><i class="fas fa-award"></i> Quiz Complete</span>
+            <% const isAdmin = typeof isAdminView !== 'undefined' && isAdminView; %>
+            <span class="ls-pill ls-pill-purple">
+              <i class="fas fa-award"></i> <%= isAdmin ? 'ADMINISTRATIVE ATTEMPT REVIEW' : 'Quiz Complete' %>
+            </span>
             <h1 class="ls-hero-title"><%= topic %> Results</h1>
-            <p class="ls-hero-subtitle">You scored <strong><%= score %></strong> out of <strong><%= total %></strong> questions cleanly verified on the server.</p>
+            <% if (isAdmin && typeof learner !== 'undefined' && learner) { %>
+              <p class="ls-hero-subtitle">Reviewing attempt submitted by <strong><%= learner.username %></strong> &bull; Score: <strong><%= score %></strong> out of <strong><%= total %></strong>.</p>
+            <% } else { %>
+              <p class="ls-hero-subtitle">You scored <strong><%= score %></strong> out of <strong><%= total %></strong> questions cleanly verified on the server.</p>
+            <% } %>
           </div>
-          <a href="/dashboard" class="ls-btn ls-btn-white"><i class="fas fa-th-large"></i> Dashboard</a>
+          <% if (isAdmin) { %>
+            <a href="<%= (typeof returnUrl !== 'undefined' && returnUrl) ? returnUrl : '/admin/dashboard' %>" class="ls-btn ls-btn-white">
+              <i class="fas fa-arrow-left"></i> Return to Learner Profile
+            </a>
+          <% } else { %>
+            <a href="/dashboard" class="ls-btn ls-btn-white"><i class="fas fa-th-large"></i> Dashboard</a>
+          <% } %>
         </div>
       </section>
 
       <section class="ls-card score-summary-card" aria-label="Score breakdown">
+        <% const displayPct = (typeof percentage === 'number' && !isNaN(percentage)) ? percentage : (total > 0 ? Math.round((score / total) * 100) : 0); %>
         <div class="score-display">
           <div class="chart-container">
             <canvas id="scoreChart"></canvas>
-            <div class="score-text"><%= total > 0 ? Math.round((score / total) * 100) : 0 %>%</div>
+            <div class="score-text"><%= displayPct %>%</div>
           </div>
           <div style="text-align: left; max-width: 420px;">
             <span class="ls-pill ls-pill-orange" style="margin-bottom: 10px;"><i class="fas fa-bullseye"></i> Verified Summary</span>
@@ -172,7 +186,7 @@
             <div class="ls-stat-left">
               <div class="ls-stat-icon ls-icon-purple"><i class="fas fa-bullseye"></i></div>
               <div>
-                <div class="ls-stat-value"><%= total > 0 ? Math.round((score / total) * 100) : 0 %>%</div>
+                <div class="ls-stat-value"><%= displayPct %>%</div>
                 <div class="ls-stat-label">Accuracy</div>
               </div>
             </div>
@@ -199,23 +213,31 @@
                 Correct answer: <strong><%= r.correctAnswer %></strong>
               </div>
             <% } %>
+            <% if (r.explanation && String(r.explanation).trim().length > 0) { %>
+              <div style="margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--ls-surface); border-left: 3px solid var(--ls-purple); font-size: 0.88rem; color: var(--ls-ink);">
+                <strong style="color: var(--ls-purple);"><i class="fas fa-circle-info" style="margin-right: 4px;"></i> Explanation:</strong>
+                <%= r.explanation %>
+              </div>
+            <% } %>
           </article>
         <% }) %>
       </section>
 
-      <section class="resource-cta" aria-label="Generate personalized learning plan">
-        <h2>Ready for the Next Step?</h2>
-        <p>Let LearnSmart AI analyze your answers and build a targeted study roadmap to strengthen your weak spots.</p>
-        <form action="/generate-resource" method="POST" id="resourceForm">
-          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-          <input type="hidden" name="topic" value="<%= topic %>">
-          <input type="hidden" name="quizResults" value="<%= JSON.stringify(results) %>">
-          <button type="submit" class="ls-btn ls-btn-orange" id="generateBtn" style="padding: 14px 28px; font-size: 1rem;">
-            <i class="fas fa-magic"></i>
-            <span>Generate Learning Resources</span>
-          </button>
-        </form>
-      </section>
+      <% if (!isAdmin) { %>
+        <section class="resource-cta" aria-label="Generate personalized learning plan">
+          <h2>Ready for the Next Step?</h2>
+          <p>Let LearnSmart AI analyze your answers and build a targeted study roadmap to strengthen your weak spots.</p>
+          <form action="/generate-resource" method="POST" id="resourceForm">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <input type="hidden" name="topic" value="<%= topic %>">
+            <input type="hidden" name="quizResults" value="<%= JSON.stringify(results) %>">
+            <button type="submit" class="ls-btn ls-btn-orange" id="generateBtn" style="padding: 14px 28px; font-size: 1rem;">
+              <i class="fas fa-magic"></i>
+              <span>Generate Learning Resources</span>
+            </button>
+          </form>
+        </section>
+      <% } %>
     </div>
   </main>
 

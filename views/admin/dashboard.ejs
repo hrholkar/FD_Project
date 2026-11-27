@@ -1138,7 +1138,7 @@
             <a href="/admin/scores" class="btn-hero-white" style="padding: 6px 12px; font-size: 0.78rem;">Open Full Scores Analytics</a>
           </div>
           <% if (!studentRecords || studentRecords.length === 0) { %>
-            <p style="color: #6b7280; font-size: 0.9rem;">No registered student accounts found.</p>
+            <p style="color: #6b7280; font-size: 0.9rem;">No registered learners found in the database.</p>
           <% } else { %>
             <div class="table-wrap">
               <table>
@@ -1239,6 +1239,21 @@
     const distributionData = <%- JSON.stringify(distribution || { high: { count: 0 }, mid: { count: 0 }, low: { count: 0 } }).replace(/</g, '\\u003c') %>;
     const studentRecords = <%- JSON.stringify(studentRecords || []).replace(/</g, '\\u003c') %>;
     const totalQuizzesCount = <%= stats.quizzesTaken %>;
+
+    async function changeAnalyticsDateRange(rangeValue) {
+      try {
+        const res = await fetch('/admin/api/analytics?dateRange=' + encodeURIComponent(rangeValue || '30d'));
+        if (!res.ok) return;
+        const payload = await res.json();
+        const summary = payload && payload.summary ? payload.summary : null;
+        if (summary) {
+          const statEls = document.querySelectorAll('.stat-value');
+          if (statEls[0] && typeof summary.registeredLearners === 'number') statEls[0].textContent = summary.registeredLearners;
+          if (statEls[2] && typeof summary.totalCompletedQuizzes === 'number') statEls[2].textContent = summary.totalCompletedQuizzes;
+        }
+      } catch (_) {}
+      window.location.href = '/admin/dashboard?range=' + encodeURIComponent(rangeValue || '30d');
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
       // 1. Mobile sidebar drawer

@@ -403,74 +403,79 @@
       </a>
     </div>
 
-    <% if (user && user.quizzes && user.quizzes.length > 0) { %>
-      <%
-        let totalQuestions = 0;
-        let correctAnswers = 0;
-        user.quizzes.forEach(quiz => {
-          const resArr = Array.isArray(quiz.results) ? quiz.results : [];
-          totalQuestions += resArr.length;
-          resArr.forEach(q => {
-            if (q.isCorrect) correctAnswers++;
-          });
+    <%
+      const quizzesArr = (user && Array.isArray(user.quizzes)) ? user.quizzes : [];
+      let totalQuestions = 0;
+      let correctAnswers = 0;
+      quizzesArr.forEach(quiz => {
+        const resArr = Array.isArray(quiz.results) ? quiz.results : [];
+        totalQuestions += resArr.length;
+        resArr.forEach(q => {
+          if (q.isCorrect) correctAnswers++;
         });
-        const overallScore = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
-        const uniqueTopics = [...new Set(user.quizzes.map(q => q.topic))];
-        let maxScore = 0;
-        user.quizzes.forEach(quiz => {
-          const resArr = Array.isArray(quiz.results) ? quiz.results : [];
-          const correctCount = resArr.filter(q => q.isCorrect).length;
-          const pct = resArr.length > 0 ? Math.round((correctCount / resArr.length) * 100) : 0;
-          if (pct > maxScore) maxScore = pct;
-        });
-      %>
+      });
+      const overallScore = totalQuestions > 0
+        ? Math.round((correctAnswers / totalQuestions) * 100)
+        : (typeof analytics !== 'undefined' && analytics?.summary ? analytics.summary.overallAccuracy : 0);
+      const uniqueTopics = [...new Set(quizzesArr.map(q => q.topic).filter(Boolean))];
+      let maxScore = 0;
+      quizzesArr.forEach(quiz => {
+        const resArr = Array.isArray(quiz.results) ? quiz.results : [];
+        const correctCount = resArr.filter(q => q.isCorrect).length;
+        const pct = typeof quiz.percentage === 'number'
+          ? quiz.percentage
+          : (resArr.length > 0 ? Math.round((correctCount / resArr.length) * 100) : 0);
+        if (pct > maxScore) maxScore = pct;
+      });
+    %>
 
-      <section class="ls-stats-grid" aria-label="Student performance metrics">
-        <div class="ls-stat-card highlight-purple">
-          <div class="ls-stat-left">
-            <div class="ls-stat-icon ls-icon-purple"><i class="fas fa-check-circle"></i></div>
-            <div>
-              <div class="ls-stat-value"><%= overallScore %>%</div>
-              <div class="ls-stat-label">Overall Score</div>
-            </div>
+    <section class="ls-stats-grid" aria-label="Student performance metrics">
+      <div class="ls-stat-card highlight-purple">
+        <div class="ls-stat-left">
+          <div class="ls-stat-icon ls-icon-purple"><i class="fas fa-check-circle"></i></div>
+          <div>
+            <div class="ls-stat-value"><%= overallScore %>%</div>
+            <div class="ls-stat-label">Overall Score</div>
           </div>
-          <span class="ls-stat-tag">Accuracy</span>
         </div>
+        <span class="ls-stat-tag">Accuracy</span>
+      </div>
 
-        <div class="ls-stat-card">
-          <div class="ls-stat-left">
-            <div class="ls-stat-icon ls-icon-blue"><i class="fas fa-book"></i></div>
-            <div>
-              <div class="ls-stat-value"><%= uniqueTopics.length %></div>
-              <div class="ls-stat-label">Topics Covered</div>
-            </div>
+      <div class="ls-stat-card">
+        <div class="ls-stat-left">
+          <div class="ls-stat-icon ls-icon-blue"><i class="fas fa-book"></i></div>
+          <div>
+            <div class="ls-stat-value"><%= uniqueTopics.length %></div>
+            <div class="ls-stat-label">Topics Covered</div>
           </div>
-          <span class="ls-stat-tag">Subjects</span>
         </div>
+        <span class="ls-stat-tag">Subjects</span>
+      </div>
 
-        <div class="ls-stat-card">
-          <div class="ls-stat-left">
-            <div class="ls-stat-icon ls-icon-green"><i class="fas fa-chart-line"></i></div>
-            <div>
-              <div class="ls-stat-value"><%= user.quizzes.length %></div>
-              <div class="ls-stat-label">Quizzes Completed</div>
-            </div>
+      <div class="ls-stat-card">
+        <div class="ls-stat-left">
+          <div class="ls-stat-icon ls-icon-green"><i class="fas fa-chart-line"></i></div>
+          <div>
+            <div class="ls-stat-value"><%= quizzesArr.length %></div>
+            <div class="ls-stat-label">Quizzes Completed</div>
           </div>
-          <span class="ls-stat-tag">Attempts</span>
         </div>
+        <span class="ls-stat-tag">Attempts</span>
+      </div>
 
-        <div class="ls-stat-card">
-          <div class="ls-stat-left">
-            <div class="ls-stat-icon ls-icon-orange"><i class="fas fa-trophy"></i></div>
-            <div>
-              <div class="ls-stat-value"><%= maxScore %>%</div>
-              <div class="ls-stat-label">Best Score</div>
-            </div>
+      <div class="ls-stat-card">
+        <div class="ls-stat-left">
+          <div class="ls-stat-icon ls-icon-orange"><i class="fas fa-trophy"></i></div>
+          <div>
+            <div class="ls-stat-value"><%= maxScore %>%</div>
+            <div class="ls-stat-label">Best Score</div>
           </div>
-          <span class="ls-stat-tag">Peak</span>
         </div>
-      </section>
+        <span class="ls-stat-tag">Peak</span>
+      </div>
+    </section>
 
+    <% if (quizzesArr.length > 0) { %>
       <section class="charts-container" aria-label="Performance analytics">
         <div class="chart-card">
           <div class="chart-header">
